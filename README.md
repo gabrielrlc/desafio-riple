@@ -61,13 +61,21 @@ npm run db:up
 ```
 
 ```bash
+npm run db:migrate
+```
+
+```bash
+npm run db:seed
+```
+
+```bash
 npm run dev
 ```
 
 - Front: http://localhost:4200
 - API: http://localhost:3000/api/health
 
-A tela inicial mostra se a API e o banco estão no ar.
+A tela inicial mostra se a API e o banco estão no ar. O modelo de dados está explicado em [docs/MODELO_DADOS.md](docs/MODELO_DADOS.md).
 
 ## Comandos
 
@@ -76,6 +84,7 @@ A tela inicial mostra se a API e o banco estão no ar.
 | `npm run setup` | Instala as dependências da raiz, da API e do front e cria `apps/api/.env` |
 | `npm run db:up` / `db:down` | Sobe / derruba o Postgres |
 | `npm run db:migrate` | Cria e aplica migration a partir do `schema.prisma` |
+| `npm run db:seed` | Carrega os dados fictícios de exemplo (usuários com senha `riple123`) |
 | `npm run dev` | API e front juntos, com recarga |
 | `npm run build` | Build da API e do front |
 | `npm test` | Testes unitários da API e do front |
