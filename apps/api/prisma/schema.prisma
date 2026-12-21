@@ -1,6 +1,15 @@
-// Schema do banco do Desafio Riple.
-// Os modelos de dominio entram aqui conforme as regras forem levantadas
-// e registradas em docs/REGRAS_NEGOCIO.md.
+// Modelo de dados do Desafio Riple.
+//
+// Escopo: o fluxo cadastros -> OS por horas -> apontamento -> validação ->
+// fechamento de período -> faturamento (decisões D7 e D8). Os códigos entre
+// parênteses são as regras e decisões do documento de acompanhamento.
+// Explicação de cada escolha em docs/MODELO_DADOS.md.
+//
+// Convenções:
+// - Tempo sempre em minutos inteiros (AP-12): quantidades, saldos e horas
+//   apontadas são Int em minutos. Horário do dia = minutos desde 00:00.
+// - Dinheiro em Decimal (numeric), nunca Float.
+// - Datas sem hora (vigência, data do apontamento) em @db.Date.
 
 generator client {
   provider     = "prisma-client"
@@ -10,4 +19,308 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Acesso e perfis
+// ---------------------------------------------------------------------------
+
+/// Perfis da demo (D13). Uma pessoa pode ter mais de um (AC-02).
+/// Na tela, ATE aparece como "Profissional".
+enum Perfil {
+  ADMIN
+  GESTOR
+  ATE
+}
+
+/// Árvore de unidades sem limite de níveis (AC-09). O gestor enxerga a
+/// própria unidade e as de baixo (AC-05).
+model Unidade {
+  id       String         @id @default(uuid()) @db.Uuid
+  nome     String
+  sigla    String         @unique
+  paiId    String?        @map("pai_id") @db.Uuid
+  pai      Unidade?       @relation("UnidadeArvore", fields: [paiId], references: [id], onDelete: Restrict)
+  filhas   Unidade[]      @relation("UnidadeArvore")
+  ativa    Boolean        @default(true)
+  criadoEm DateTime       @default(now()) @map("criado_em") @db.Timestamptz
+  pessoas  Pessoa[]
+  ordens   OrdemServico[]
+
+  @@map("unidades")
+}
+
+/// Quem usa o sistema. Gestor precisa de unidade; ATE precisa de fornecedor
+/// (AC-10). Login simulado com e-mail e senha (AC-11).
+model Pessoa {
+  id           String      @id @default(uuid()) @db.Uuid
+  nome         String
+  cpf          String      @unique @db.Char(11)
+  email        String      @unique
+  senhaHash    String      @map("senha_hash")
+  perfis       Perfil[]
+  ativo        Boolean     @default(true)
+  unidadeId    String?     @map("unidade_id") @db.Uuid
+  unidade      Unidade?    @relation(fields: [unidadeId], references: [id], onDelete: Restrict)
+  fornecedorId String?     @map("fornecedor_id") @db.Uuid
+  fornecedor   Fornecedor? @relation(fields: [fornecedorId], references: [id], onDelete: Restrict)
+  criadoEm     DateTime    @default(now()) @map("criado_em") @db.Timestamptz
+
+  alocacoes             Alocacao[]
+  apontamentos          Apontamento[]        @relation("ApontamentoPessoa")
+  apontamentosAvaliados Apontamento[]        @relation("ApontamentoAvaliador")
+  periodosFechados      PeriodoFaturamento[]
+  linhasFaturamento     LinhaFaturamento[]
+
+  @@map("pessoas")
+}
+
+// ---------------------------------------------------------------------------
+// Cadastros
+// ---------------------------------------------------------------------------
+
+/// CNPJ único e imutável (CAD-02). Com contrato, só inativa (CAD-03).
+model Fornecedor {
+  id          String     @id @default(uuid()) @db.Uuid
+  razaoSocial String     @map("razao_social")
+  cnpj        String     @unique @db.Char(14)
+  ativo       Boolean    @default(true)
+  criadoEm    DateTime   @default(now()) @map("criado_em") @db.Timestamptz
+  contratos   Contrato[]
+  pessoas     Pessoa[]
+
+  @@map("fornecedores")
+}
+
+/// Número único, fornecedor ativo, objeto e vigência (CAD-04). Valor e
+/// capacidade são calculados a partir dos itens (CAD-05), não guardados.
+/// Percentual da hora extra próprio do contrato; vazio = parâmetro global,
+/// 150% por padrão (D19, CAD-08). Não pode ser menor que 100% (D28).
+model Contrato {
+  id                  String         @id @default(uuid()) @db.Uuid
+  numero              String         @unique
+  objeto              String
+  fornecedorId        String         @map("fornecedor_id") @db.Uuid
+  fornecedor          Fornecedor     @relation(fields: [fornecedorId], references: [id], onDelete: Restrict)
+  inicio              DateTime       @db.Date
+  fim                 DateTime       @db.Date
+  percentualHoraExtra Int?           @map("percentual_hora_extra")
+  ativo               Boolean        @default(true)
+  criadoEm            DateTime       @default(now()) @map("criado_em") @db.Timestamptz
+  itens               ItemContrato[]
+  ordens              OrdemServico[]
+
+  @@map("contratos")
+}
+
+/// Perfil profissional do contrato (ex.: analista pleno). Pode ser grupo,
+/// que só organiza os subitens: grupo não tem quantidade nem valor e não
+/// entra na soma do contrato (CAD-05). Só horas (escopo D8).
+model ItemContrato {
+  id                String         @id @default(uuid()) @db.Uuid
+  contratoId        String         @map("contrato_id") @db.Uuid
+  contrato          Contrato       @relation(fields: [contratoId], references: [id], onDelete: Restrict)
+  descricao         String
+  grupoId           String?        @map("grupo_id") @db.Uuid
+  grupo             ItemContrato?  @relation("ItemGrupo", fields: [grupoId], references: [id], onDelete: Restrict)
+  subitens          ItemContrato[] @relation("ItemGrupo")
+  ehGrupo           Boolean        @default(false) @map("eh_grupo")
+  quantidadeMinutos Int?           @map("quantidade_minutos")
+  valorHora         Decimal?       @map("valor_hora") @db.Decimal(12, 2)
+  itensOs           ItemOS[]
+
+  @@map("itens_contrato")
+}
+
+// ---------------------------------------------------------------------------
+// Ordem de serviço
+// ---------------------------------------------------------------------------
+
+/// Status da OS (D15).
+enum StatusOS {
+  ATIVA
+  SUSPENSA
+  ENCERRADA
+}
+
+/// OS por horas. Número único e vigência dentro do contrato (OS-01, OS-02).
+/// Unidade obrigatória, sem ESP nem projeto (D15). Processo SEI só como
+/// referência de texto: a integração com o SEI fica de fora.
+model OrdemServico {
+  id          String               @id @default(uuid()) @db.Uuid
+  numero      String               @unique
+  descricao   String
+  processoSei String?              @map("processo_sei")
+  contratoId  String               @map("contrato_id") @db.Uuid
+  contrato    Contrato             @relation(fields: [contratoId], references: [id], onDelete: Restrict)
+  unidadeId   String               @map("unidade_id") @db.Uuid
+  unidade     Unidade              @relation(fields: [unidadeId], references: [id], onDelete: Restrict)
+  inicio      DateTime             @db.Date
+  fim         DateTime             @db.Date
+  status      StatusOS             @default(ATIVA)
+  criadoEm    DateTime             @default(now()) @map("criado_em") @db.Timestamptz
+  itens       ItemOS[]
+  periodos    PeriodoFaturamento[]
+
+  @@map("ordens_servico")
+}
+
+/// Parte de um item (não grupo) do contrato reservada para a OS. Copia o
+/// valor da hora do item do contrato (OS-07). O saldo do item é calculado:
+/// quantidade menos os minutos dos apontamentos enviados e validados
+/// (SAL-01, SAL-03, APR-07).
+model ItemOS {
+  id                String             @id @default(uuid()) @db.Uuid
+  ordemServicoId    String             @map("ordem_servico_id") @db.Uuid
+  ordemServico      OrdemServico       @relation(fields: [ordemServicoId], references: [id], onDelete: Restrict)
+  itemContratoId    String             @map("item_contrato_id") @db.Uuid
+  itemContrato      ItemContrato       @relation(fields: [itemContratoId], references: [id], onDelete: Restrict)
+  quantidadeMinutos Int                @map("quantidade_minutos")
+  valorHora         Decimal            @map("valor_hora") @db.Decimal(12, 2)
+  alocacoes         Alocacao[]
+  apontamentos      Apontamento[]
+  linhasFaturamento LinhaFaturamento[]
+
+  @@unique([ordemServicoId, itemContratoId])
+  @@map("itens_os")
+}
+
+/// ATE alocado num item da OS: só assim ele aponta nela (OS-08). Só pessoas
+/// do fornecedor do contrato (D14).
+model Alocacao {
+  id       String   @id @default(uuid()) @db.Uuid
+  itemOsId String   @map("item_os_id") @db.Uuid
+  itemOs   ItemOS   @relation(fields: [itemOsId], references: [id], onDelete: Cascade)
+  pessoaId String   @map("pessoa_id") @db.Uuid
+  pessoa   Pessoa   @relation(fields: [pessoaId], references: [id], onDelete: Restrict)
+  criadoEm DateTime @default(now()) @map("criado_em") @db.Timestamptz
+
+  @@unique([itemOsId, pessoaId])
+  @@map("alocacoes")
+}
+
+// ---------------------------------------------------------------------------
+// Apontamento e aprovação
+// ---------------------------------------------------------------------------
+
+/// Fluxo principal da aprovação (APR-01). Rejeitado volta a enviado quando o
+/// ATE corrige o mesmo apontamento (D10).
+enum StatusApontamento {
+  ENVIADO
+  VALIDADO
+  REJEITADO
+}
+
+/// Apontamento manual (AP-01). Os minutos são calculados pela regra de
+/// domínio na hora de gravar e ficam guardados, para o período fechado não
+/// mudar (PER-08):
+/// - trabalhados = saída - entrada - almoço (1h se passar de 6h, AP-08)
+/// - regulares até a jornada; do excedente, o sistema sugere até 2h para o
+///   banco e o resto como extra (AP-09, D24)
+/// - enquanto está ENVIADO, o saldo consome a previsão: regulares + banco +
+///   extra x percentual atual do contrato, calculada na hora, não gravada
+///   (D24, D26)
+/// - percentual da extra (o do contrato, ou 150% se vazio, D19) e faturáveis
+///   só são gravados na validação; desfazer a validação limpa os dois. O
+///   faturamento apenas soma os faturáveis (D24)
+model Apontamento {
+  id                   String              @id @default(uuid()) @db.Uuid
+  pessoaId             String              @map("pessoa_id") @db.Uuid
+  pessoa               Pessoa              @relation("ApontamentoPessoa", fields: [pessoaId], references: [id], onDelete: Restrict)
+  itemOsId             String              @map("item_os_id") @db.Uuid
+  itemOs               ItemOS              @relation(fields: [itemOsId], references: [id], onDelete: Restrict)
+  data                 DateTime            @db.Date
+  entradaMinuto        Int                 @map("entrada_minuto")
+  saidaMinuto          Int                 @map("saida_minuto")
+  descricao            String
+  minutosAlmoco        Int                 @map("minutos_almoco")
+  minutosTrabalhados   Int                 @map("minutos_trabalhados")
+  minutosRegulares     Int                 @map("minutos_regulares")
+  minutosBanco         Int                 @map("minutos_banco")
+  minutosExtra         Int                 @map("minutos_extra")
+  percentualExtra      Int?                @map("percentual_extra")
+  minutosFaturaveis    Int?                @map("minutos_faturaveis")
+  status               StatusApontamento   @default(ENVIADO)
+  motivoRejeicao       String?             @map("motivo_rejeicao")
+  avaliadoPorId        String?             @map("avaliado_por_id") @db.Uuid
+  avaliadoPor          Pessoa?             @relation("ApontamentoAvaliador", fields: [avaliadoPorId], references: [id], onDelete: Restrict)
+  avaliadoEm           DateTime?           @map("avaliado_em") @db.Timestamptz
+  periodoFaturamentoId String?             @map("periodo_faturamento_id") @db.Uuid
+  periodoFaturamento   PeriodoFaturamento? @relation(fields: [periodoFaturamentoId], references: [id], onDelete: SetNull)
+  criadoEm             DateTime            @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm         DateTime            @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  @@index([pessoaId, data])
+  @@index([itemOsId, status])
+  @@index([periodoFaturamentoId])
+  @@map("apontamentos")
+}
+
+// ---------------------------------------------------------------------------
+// Períodos, fechamento e faturamento
+// ---------------------------------------------------------------------------
+
+/// Ciclo financeiro com início e fim próprios (PER-01). No protótipo v2, do
+/// dia 21 ao dia 20.
+model PeriodoMensal {
+  id         String               @id @default(uuid()) @db.Uuid
+  referencia String               @unique
+  inicio     DateTime             @db.Date
+  fim        DateTime             @db.Date
+  periodos   PeriodoFaturamento[]
+
+  @@map("periodos_mensais")
+}
+
+/// Estados da demo (PER-03 reduzido): aguardando assinatura e faturado
+/// dependem do SEI e ficam de fora.
+enum StatusPeriodo {
+  ABERTO
+  FECHADO
+}
+
+/// O ciclo mensal aplicado a uma OS: é o que se fecha e se fatura (PER-01).
+/// Fecha sem pendências e na ordem (D11). Fechado é imutável (PER-08); só o
+/// admin reabre (D12), e reabrir desvincula os apontamentos e apaga as
+/// linhas (PER-12).
+model PeriodoFaturamento {
+  id              String             @id @default(uuid()) @db.Uuid
+  periodoMensalId String             @map("periodo_mensal_id") @db.Uuid
+  periodoMensal   PeriodoMensal      @relation(fields: [periodoMensalId], references: [id], onDelete: Restrict)
+  ordemServicoId  String             @map("ordem_servico_id") @db.Uuid
+  ordemServico    OrdemServico       @relation(fields: [ordemServicoId], references: [id], onDelete: Restrict)
+  status          StatusPeriodo      @default(ABERTO)
+  fechadoEm       DateTime?          @map("fechado_em") @db.Timestamptz
+  fechadoPorId    String?            @map("fechado_por_id") @db.Uuid
+  fechadoPor      Pessoa?            @relation(fields: [fechadoPorId], references: [id], onDelete: Restrict)
+  minutosTotal    Int?               @map("minutos_total")
+  valorTotal      Decimal?           @map("valor_total") @db.Decimal(14, 2)
+  apontamentos    Apontamento[]
+  linhas          LinhaFaturamento[]
+
+  @@unique([periodoMensalId, ordemServicoId])
+  @@map("periodos_faturamento")
+}
+
+/// Valor congelado no fechamento, por pessoa e item: soma os minutos,
+/// multiplica pela tarifa e só então divide por 60, arredondando a centavos
+/// (FAT-02). O total do período é a soma das linhas. Regulares, banco e
+/// extra ficam guardados para o relatório (tela de faturamento do protótipo).
+model LinhaFaturamento {
+  id                   String             @id @default(uuid()) @db.Uuid
+  periodoFaturamentoId String             @map("periodo_faturamento_id") @db.Uuid
+  periodoFaturamento   PeriodoFaturamento @relation(fields: [periodoFaturamentoId], references: [id], onDelete: Cascade)
+  pessoaId             String             @map("pessoa_id") @db.Uuid
+  pessoa               Pessoa             @relation(fields: [pessoaId], references: [id], onDelete: Restrict)
+  itemOsId             String             @map("item_os_id") @db.Uuid
+  itemOs               ItemOS             @relation(fields: [itemOsId], references: [id], onDelete: Restrict)
+  minutosRegulares     Int                @map("minutos_regulares")
+  minutosBanco         Int                @map("minutos_banco")
+  minutosExtra         Int                @map("minutos_extra")
+  minutosFaturaveis    Int                @map("minutos_faturaveis")
+  valorHora            Decimal            @map("valor_hora") @db.Decimal(12, 2)
+  valor                Decimal            @db.Decimal(14, 2)
+
+  @@unique([periodoFaturamentoId, pessoaId, itemOsId])
+  @@map("linhas_faturamento")
 }

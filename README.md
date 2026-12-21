@@ -40,9 +40,11 @@ desafio-riple/
         paginas/      telas, uma pasta por rota
       proxy.conf.json /api -> http://localhost:3000
   docs/
-    REGRAS_NEGOCIO.md   regras levantadas, com a fonte de cada uma
-    PRIORIDADES.md      o que entra, o que sai e por quê
-    USO_DO_AGENTE.md    registro de como o agente de IA foi usado
+    MODELO_DADOS.md     modelo de dados, escolhas e simplificações
+    specs/              uma spec curta por módulo, escrita antes do código
+    REGRAS_NEGOCIO.md   regras com fonte (exportadas do documento na entrega)
+    PRIORIDADES.md      escopo e cortes (exportados do documento na entrega)
+    USO_DO_AGENTE.md    uso do agente (exportado do documento na entrega)
   docker-compose.yml  Postgres local
 ```
 
@@ -61,13 +63,21 @@ npm run db:up
 ```
 
 ```bash
+npm run db:migrate
+```
+
+```bash
+npm run db:seed
+```
+
+```bash
 npm run dev
 ```
 
 - Front: http://localhost:4200
 - API: http://localhost:3000/api/health
 
-A tela inicial mostra se a API e o banco estão no ar.
+A tela inicial mostra se a API e o banco estão no ar. O modelo de dados está explicado em [docs/MODELO_DADOS.md](docs/MODELO_DADOS.md).
 
 ## Comandos
 
@@ -76,6 +86,7 @@ A tela inicial mostra se a API e o banco estão no ar.
 | `npm run setup` | Instala as dependências da raiz, da API e do front e cria `apps/api/.env` |
 | `npm run db:up` / `db:down` | Sobe / derruba o Postgres |
 | `npm run db:migrate` | Cria e aplica migration a partir do `schema.prisma` |
+| `npm run db:seed` | Carrega os dados fictícios de exemplo (usuários com senha `riple123`) |
 | `npm run dev` | API e front juntos, com recarga |
 | `npm run build` | Build da API e do front |
 | `npm test` | Testes unitários da API e do front |
@@ -91,4 +102,4 @@ A tela inicial mostra se a API e o banco estão no ar.
 
 ## Simplificações
 
-Tudo o que no Riple depende de sistema externo e aqui é simulado fica registrado em [docs/PRIORIDADES.md](docs/PRIORIDADES.md).
+Tudo o que no Riple depende de sistema externo e aqui é simulado fica registrado no documento de acompanhamento (abas Decisões e Prioridades e escopo) e no resumo de [docs/MODELO_DADOS.md](docs/MODELO_DADOS.md#simplificações-fora-do-escopo-d8). Na entrega, o registro vai para [docs/PRIORIDADES.md](docs/PRIORIDADES.md).
