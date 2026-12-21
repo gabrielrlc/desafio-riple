@@ -1,0 +1,84 @@
+# Desafio Riple
+
+Reconstrução do Riple do zero: plataforma de apontamento de horas de terceirizados, ordens de serviço, cotas de esforço, esteira de aprovação e faturamento de fornecedores.
+
+O Riple original é a referência de **produto** (o usuário consegue fazer o mesmo trabalho). Nenhum código dele é copiado ou adaptado aqui.
+
+## Stack
+
+| Camada | Tecnologia |
+|---|---|
+| Front | Angular 22 (standalone, signals, Vitest) |
+| Back | NestJS 12 (ESM, Vitest) |
+| Banco | PostgreSQL 16 |
+| Acesso a dados | Prisma 7 (driver adapter `pg`) |
+| Infra local | Docker Compose (só o banco) |
+
+### Por que PostgreSQL + Prisma
+
+- **O domínio é relacional e transacional.** Fornecedor, contrato, item de contrato, ordem de serviço, colaborador, apontamento, cota e período de faturamento se ligam por chaves estrangeiras, e as operações que importam (descontar saldo de uma cota, aprovar um lote de horas, fechar um período) precisam de transação e de restrições no banco, não só na aplicação.
+- **Horas e saldos pedem `numeric` exato.** O Postgres guarda decimal sem erro de ponto flutuante, o que evita diferença de arredondamento em soma de horas e em faturamento.
+- **Mesma família do Riple original**, que roda em Postgres: facilita comparar comportamento quando uma regra for levantada.
+- **Prisma** dá schema declarativo num arquivo só, migrations versionadas e tipos TypeScript gerados a partir do schema, o que encurta o caminho do modelo ao endpoint numa semana de prazo. A alternativa considerada foi TypeORM; Prisma ganhou pela tipagem das consultas e pelo fluxo de migration mais simples.
+
+## Estrutura
+
+```text
+desafio-riple/
+  apps/
+    api/              NestJS
+      prisma/         schema.prisma e migrations
+      src/
+        prisma/       PrismaService (cliente único)
+        health/       GET /api/health (confere o banco)
+      test/           testes e2e (precisam do banco no ar)
+    web/              Angular
+      src/app/
+        core/api/     serviços HTTP
+        paginas/      telas, uma pasta por rota
+      proxy.conf.json /api -> http://localhost:3000
+  docs/
+    REGRAS_NEGOCIO.md   regras levantadas, com a fonte de cada uma
+    PRIORIDADES.md      o que entra, o que sai e por quê
+    USO_DO_AGENTE.md    registro de como o agente de IA foi usado
+  docker-compose.yml  Postgres local
+```
+
+## Como rodar
+
+Pré-requisitos: Node 22.22+ (ou 24), npm 11 e Docker.
+
+> O npm 10 tem um bug ao resolver as dependências do Vite 8 usado pela API (`Cannot read properties of null (reading 'edgesOut')`). Use npm 11 (`npm i -g npm@11`) ou `npx npm@11 install`.
+
+```bash
+npm run setup
+```
+
+```bash
+npm run db:up
+```
+
+```bash
+npm run dev
+```
+
+- Front: http://localhost:4200
+- API: http://localhost:3000/api/health
+
+A tela inicial mostra se a API e o banco estão no ar.
+
+## Comandos
+
+| Comando | O que faz |
+|---|---|
+| `npm run setup` | Instala as dependências da raiz, da API e do front e cria `apps/api/.env` |
+| `npm run db:up` / `db:down` | Sobe / derruba o Postgres |
+| `npm run db:migrate` | Cria e aplica migration a partir do `schema.prisma` |
+| `npm run dev` | API e front juntos, com recarga |
+| `npm run build` | Build da API e do front |
+| `npm test` | Testes unitários da API e do front |
+| `npm run test:e2e` | Testes e2e da API (precisa do banco no ar) |
+
+## Simplificações
+
+Tudo o que no Riple depende de sistema externo e aqui é simulado fica registrado em [docs/PRIORIDADES.md](docs/PRIORIDADES.md).

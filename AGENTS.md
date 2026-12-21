@@ -1,0 +1,25 @@
+# AGENTS.md
+
+Orientação para agentes de IA neste repositório.
+
+## Regras do desafio
+
+- Projeto feito do zero. Nunca copie nem adapte código do Riple original; ele serve só para entender regra de negócio, descrita com palavras próprias em `docs/REGRAS_NEGOCIO.md`, com a fonte.
+- Stack fixa: Angular (`apps/web`) e NestJS (`apps/api`), PostgreSQL + Prisma.
+- Não invente regra de negócio. Sem fonte, vira dúvida em aberto.
+- Sem dado real (CPF, nome, horas, lotação), senha ou token no repositório.
+- Decisão de escopo vira linha em `docs/PRIORIDADES.md`.
+
+## Convenções
+
+- Domínio em português (`apontamento`, `ordem_servico`, `fornecedor`, `faturamento`).
+- API com prefixo `/api`; o front chama caminhos relativos e o `proxy.conf.json` encaminha em desenvolvimento.
+- Um único `PrismaService` (global). Horas e valores em `Decimal`/`numeric`, nunca `Float`.
+- Toda feature entra com teste: unitário ao lado do código (`*.spec.ts`), e2e da API em `apps/api/test/`.
+- Cada app tem o próprio `AGENTS.md` com as notas da versão do framework.
+
+## Verificação
+
+```bash
+npm test && npm run test:e2e && npm run build
+```

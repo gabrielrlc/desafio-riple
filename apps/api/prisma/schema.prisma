@@ -1,0 +1,13 @@
+// Schema do banco do Desafio Riple.
+// Os modelos de dominio entram aqui conforme as regras forem levantadas
+// e registradas em docs/REGRAS_NEGOCIO.md.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}

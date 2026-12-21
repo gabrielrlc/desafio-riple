@@ -1,0 +1,17 @@
+.inicio {
+  max-width: 48rem;
+  margin: 3rem auto;
+  padding: 0 1.5rem;
+}
+
+.status {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid currentColor;
+
+  &[data-estado='ok'] { color: #166534; }
+  &[data-estado='erro'] { color: #991b1b; }
+  &[data-estado='carregando'] { color: #475569; }
+}
