@@ -30,8 +30,8 @@ erDiagram
 |---|---|
 | Tempo sempre em **minutos inteiros** (`Int`): quantidade de horas, saldo, horas apontadas. Horário do dia = minutos desde 00:00 | Toda conta do Riple é em minutos inteiros (AP-12). Inteiro não tem erro de arredondamento, e a tela converte para `8h00` |
 | Dinheiro em `Decimal` (numeric), nunca `Float` | Valor do faturamento precisa ser exato até o centavo (FAT-02) |
-| Minutos do apontamento **calculados e guardados** (almoço, trabalhados, regulares, banco, extra, percentual, faturáveis) | O cálculo é uma regra de domínio testada (AP-08, AP-09, D19, D20). A extra é multiplicada uma vez, ao gravar, e o faturamento usa esse número (D19). Guardar o resultado deixa a validação e o faturamento simples, e o período fechado não muda se o percentual do contrato mudar depois (PER-08) |
-| **Saldo calculado**, não guardado: quantidade do item da OS menos os minutos dos apontamentos `ENVIADO` e `VALIDADO` | É a regra do Riple (SAL-01, SAL-03, APR-07): rejeitar devolve o saldo sem precisar atualizar nada. Um número guardado poderia divergir. Se o saldo consome os minutos trabalhados ou os faturáveis (com a extra multiplicada) segue em dúvida (SAL-02) e será fechado na spec do apontamento |
+| Minutos do apontamento **calculados e guardados** em dois momentos | No envio: almoço, trabalhados, regulares, banco e extra (o sistema sugere até 2h de banco e o resto como extra) e os **previstos** (extra já multiplicada pelo percentual atual do contrato). Na validação: o **percentual** e os **faturáveis**, que antes ficam vazios; desfazer a validação limpa os dois (AP-08, AP-09, D19, D24). Um `CHECK` garante que só o validado tem esses dois campos. O faturamento só soma, e o período fechado não muda se o percentual do contrato mudar depois (PER-08) |
+| **Saldo calculado**, não guardado: quantidade do item da OS menos os previstos dos apontamentos `ENVIADO` e os faturáveis dos `VALIDADO` | É a regra do Riple (SAL-01, SAL-03, APR-07): rejeitar devolve o saldo sem precisar atualizar nada. O saldo é consumido no envio pelo total previsto, já com o percentual (D24, responde SAL-02) |
 | Valor e capacidade do contrato **calculados** a partir dos itens | CAD-05; grupos de itens não entram na soma |
 | Período de faturamento **por OS** (`PeriodoMensal` x `OrdemServico`) | É como a regra define (PER-01). A tela pode fechar o ciclo inteiro de uma vez fechando o período de cada OS |
 | Fechamento grava **linhas congeladas** (`LinhaFaturamento`) por pessoa e item | Fórmula FAT-02 (soma os minutos, multiplica pela tarifa, divide por 60, arredonda a centavos) aplicada uma vez; reabrir apaga as linhas (PER-12) |
@@ -50,7 +50,7 @@ erDiagram
 | Divisão automática do apontamento (AP-14) | Fora: sem saldo, bloqueia (D18) |
 | Estados do período aguardando assinatura e faturado; esteira do SEI (PER-03, FAT-06) | Só aberto e fechado; processo SEI é só texto na OS |
 | Versões congeladas a cada fechamento (PER-10) | Uma versão: reabrir apaga as linhas e o próximo fechamento recalcula |
-| Parâmetros de banco de horas por contrato, com vigência (CAD-08) | Jornada 8h e banco até 2h/dia fixos (D20). Só o percentual da extra pode vir do contrato; vazio = 150% (D19). Sem os 200% de fim de semana, que o Riple não aplica hoje (D19, confirmado pelo João Pedro) |
+| Parâmetros de banco de horas por contrato, com vigência (CAD-08) | Jornada 8h e sugestão de até 2h/dia de banco fixas (D24). O gestor ajustar extra e banco na mão fica como evolução (D24). Só o percentual da extra pode vir do contrato; vazio = 150% (D19). Sem os 200% de fim de semana, que o Riple não aplica hoje (D19, confirmado pelo João Pedro) |
 | Histórico de alterações | Só quem avaliou o apontamento e quem fechou o período, com data |
 
 ## Dados de exemplo
