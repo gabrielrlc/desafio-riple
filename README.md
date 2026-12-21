@@ -4,6 +4,8 @@ Reconstrução do Riple do zero: plataforma de apontamento de horas de terceiriz
 
 O Riple original é a referência de **produto** (o usuário consegue fazer o mesmo trabalho). Nenhum código dele é copiado ou adaptado aqui.
 
+**Site do projeto e protótipos:** https://riple-do-zero.vercel.app
+
 ## Stack
 
 | Camada | Tecnologia |
