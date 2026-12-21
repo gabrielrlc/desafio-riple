@@ -1,5 +1,7 @@
 # Uso do agente de IA
 
+> **Fonte viva:** a aba Uso do agente do documento de acompanhamento "Riple do zero: acompanhamento do projeto" (VolundOS). Este arquivo recebe a exportação do documento na entrega, em 24/12 (decisão D21). Até lá, ele pode estar desatualizado.
+
 O que foi pedido ao agente, o que precisou de ajuste e o que funcionou.
 
 | Data | Pedido | O que o agente fez | Ajustes necessários | Resultado |

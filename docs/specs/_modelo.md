@@ -1,6 +1,6 @@
 # NN - Nome do módulo
 
-**Issue:** #N · **Protótipo:** link da tela no protótipo v2
+**Issue:** #N · **Protótipo:** link da tela no protótipo v3
 
 ## Objetivo
 

@@ -1,5 +1,7 @@
 # Registro de prioridades
 
+> **Fonte viva:** a aba Prioridades e escopo (e a aba Decisões) do documento de acompanhamento "Riple do zero: acompanhamento do projeto" (VolundOS). Este arquivo recebe a exportação do documento na entrega, em 24/12 (decisão D21). Até lá, ele pode estar desatualizado.
+
 Toda decisão de escopo (entra, sai, adia, simplifica) vira uma linha aqui.
 
 | Data | Decisão | Motivo | Impacto |

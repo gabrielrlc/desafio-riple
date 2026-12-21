@@ -4,11 +4,11 @@ Orientação para agentes de IA neste repositório.
 
 ## Regras do desafio
 
-- Projeto feito do zero. Nunca copie nem adapte código do Riple original; ele serve só para entender regra de negócio, descrita com palavras próprias em `docs/REGRAS_NEGOCIO.md`, com a fonte.
+- Projeto feito do zero. Nunca copie nem adapte código do Riple original; ele serve só para entender regra de negócio, descrita com palavras próprias, com a fonte, na aba Regras de negócio de o documento de acompanhamento ("Riple do zero: acompanhamento do projeto", no VolundOS).
 - Stack fixa: Angular (`apps/web`) e NestJS (`apps/api`), PostgreSQL + Prisma.
 - Não invente regra de negócio. Sem fonte, vira dúvida em aberto.
 - Sem dado real (CPF, nome, horas, lotação), senha ou token no repositório.
-- Decisão de escopo vira linha em `docs/PRIORIDADES.md`.
+- Decisão (de escopo, regra ou técnica) vira linha na aba Decisões do documento de acompanhamento. Releia a aba antes de numerar: use o maior número + 1. Os arquivos `docs/REGRAS_NEGOCIO.md`, `docs/PRIORIDADES.md` e `docs/USO_DO_AGENTE.md` só recebem a exportação do documento na entrega (decisão D21).
 
 ## Convenções
 

@@ -40,9 +40,11 @@ desafio-riple/
         paginas/      telas, uma pasta por rota
       proxy.conf.json /api -> http://localhost:3000
   docs/
-    REGRAS_NEGOCIO.md   regras levantadas, com a fonte de cada uma
-    PRIORIDADES.md      o que entra, o que sai e por quê
-    USO_DO_AGENTE.md    registro de como o agente de IA foi usado
+    MODELO_DADOS.md     modelo de dados, escolhas e simplificações
+    specs/              uma spec curta por módulo, escrita antes do código
+    REGRAS_NEGOCIO.md   regras com fonte (exportadas do documento na entrega)
+    PRIORIDADES.md      escopo e cortes (exportados do documento na entrega)
+    USO_DO_AGENTE.md    uso do agente (exportado do documento na entrega)
   docker-compose.yml  Postgres local
 ```
 
@@ -100,4 +102,4 @@ A tela inicial mostra se a API e o banco estão no ar. O modelo de dados está e
 
 ## Simplificações
 
-Tudo o que no Riple depende de sistema externo e aqui é simulado fica registrado em [docs/PRIORIDADES.md](docs/PRIORIDADES.md).
+Tudo o que no Riple depende de sistema externo e aqui é simulado fica registrado no documento de acompanhamento (abas Decisões e Prioridades e escopo) e no resumo de [docs/MODELO_DADOS.md](docs/MODELO_DADOS.md#simplificações-fora-do-escopo-d8). Na entrega, o registro vai para [docs/PRIORIDADES.md](docs/PRIORIDADES.md).
