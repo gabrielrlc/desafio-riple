@@ -95,7 +95,7 @@ model Fornecedor {
 /// Número único, fornecedor ativo, objeto e vigência (CAD-04). Valor e
 /// capacidade são calculados a partir dos itens (CAD-05), não guardados.
 /// Percentual da hora extra próprio do contrato; vazio = parâmetro global,
-/// 150% por padrão (D19, CAD-08).
+/// 150% por padrão (D19, CAD-08). Não pode ser menor que 100% (D28).
 model Contrato {
   id                  String         @id @default(uuid()) @db.Uuid
   numero              String         @unique
@@ -217,8 +217,9 @@ enum StatusApontamento {
 /// - trabalhados = saída - entrada - almoço (1h se passar de 6h, AP-08)
 /// - regulares até a jornada; do excedente, o sistema sugere até 2h para o
 ///   banco e o resto como extra (AP-09, D24)
-/// - previstos = regulares + banco + extra x percentual atual do contrato,
-///   calculado no envio; é o que consome o saldo enquanto está ENVIADO (D24)
+/// - enquanto está ENVIADO, o saldo consome a previsão: regulares + banco +
+///   extra x percentual atual do contrato, calculada na hora, não gravada
+///   (D24, D26)
 /// - percentual da extra (o do contrato, ou 150% se vazio, D19) e faturáveis
 ///   só são gravados na validação; desfazer a validação limpa os dois. O
 ///   faturamento apenas soma os faturáveis (D24)
@@ -237,7 +238,6 @@ model Apontamento {
   minutosRegulares     Int                 @map("minutos_regulares")
   minutosBanco         Int                 @map("minutos_banco")
   minutosExtra         Int                 @map("minutos_extra")
-  minutosPrevistos     Int                 @map("minutos_previstos")
   percentualExtra      Int?                @map("percentual_extra")
   minutosFaturaveis    Int?                @map("minutos_faturaveis")
   status               StatusApontamento   @default(ENVIADO)

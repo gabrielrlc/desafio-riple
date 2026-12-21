@@ -81,6 +81,21 @@ describe('Modelo de dados: restrições do banco', () => {
     ).rejects.toThrow(/Unique constraint/i);
   });
 
+  it('D28: recusa percentual de hora extra abaixo de 100% (vazio vale 150%)', async () => {
+    await expect(
+      prisma.contrato.create({
+        data: {
+          numero: 'CT-TESTE-PERC',
+          objeto: 'teste',
+          fornecedorId,
+          inicio: new Date('2026-01-01'),
+          fim: new Date('2026-12-31'),
+          percentualHoraExtra: 90,
+        },
+      }),
+    ).rejects.toThrow(/contratos_percentual_extra_ck/);
+  });
+
   it('D24: percentual e faturáveis só existem no apontamento validado', async () => {
     const contrato = await prisma.contrato.create({
       data: {
@@ -122,7 +137,6 @@ describe('Modelo de dados: restrições do banco', () => {
       minutosRegulares: 480,
       minutosBanco: 120,
       minutosExtra: 60,
-      minutosPrevistos: 690,
     };
 
     await expect(prisma.apontamento.create({ data: base })).resolves.toMatchObject({
