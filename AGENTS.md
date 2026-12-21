@@ -15,7 +15,10 @@ Orientação para agentes de IA neste repositório.
 - Domínio em português (`apontamento`, `ordem_servico`, `fornecedor`, `faturamento`).
 - API com prefixo `/api`; o front chama caminhos relativos e o `proxy.conf.json` encaminha em desenvolvimento.
 - Um único `PrismaService` (global). Horas e valores em `Decimal`/`numeric`, nunca `Float`.
+- Todo módulo começa por uma spec curta em `docs/specs/` (modelo e fluxo em `docs/specs/README.md`).
+- TDD nas regras de domínio: função pura em `apps/api/src/<modulo>/regras/`, teste escrito antes, com o código da regra no nome (`AP-05: ...`). Telas e cadastros: teste depois.
 - Toda feature entra com teste: unitário ao lado do código (`*.spec.ts`), e2e da API em `apps/api/test/`.
+- Commit que conclui um módulo leva `Closes #N` (issue do módulo no board).
 - Cada app tem o próprio `AGENTS.md` com as notas da versão do framework.
 
 ## Verificação

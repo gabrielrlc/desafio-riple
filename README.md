@@ -81,6 +81,14 @@ A tela inicial mostra se a API e o banco estão no ar.
 | `npm test` | Testes unitários da API e do front |
 | `npm run test:e2e` | Testes e2e da API (precisa do banco no ar) |
 
+## Como o trabalho é organizado
+
+- **Spec por módulo** em [docs/specs/](docs/specs/README.md), escrita antes do código, citando as regras pelo código (ex.: `AP-05`).
+- **TDD nas regras de domínio**: o teste vem antes e leva o código da regra no nome.
+- **CI** no GitHub Actions a cada envio: lint, testes, teste com banco real e build da API e do front.
+- **Board**: [Desafio Riple](https://github.com/users/gabrielrlc/projects/3), uma issue por módulo; o commit com `Closes #N` fecha a issue e move o card.
+- **Regras, decisões e progresso** ficam no documento de acompanhamento do projeto.
+
 ## Simplificações
 
 Tudo o que no Riple depende de sistema externo e aqui é simulado fica registrado em [docs/PRIORIDADES.md](docs/PRIORIDADES.md).
