@@ -31,7 +31,11 @@ async function main() {
   const gerencia = await prisma.unidade.upsert({
     where: { sigla: 'GSIS' },
     update: {},
-    create: { nome: 'Gerência de Sistemas', sigla: 'GSIS', paiId: diretoria.id },
+    create: {
+      nome: 'Gerência de Sistemas',
+      sigla: 'GSIS',
+      paiId: diretoria.id,
+    },
   });
 
   const fornecedor = await prisma.fornecedor.upsert({
@@ -42,10 +46,33 @@ async function main() {
 
   // Mesmas pessoas do protótipo v4, com e-mail de exemplo (D34). CPFs inválidos de propósito.
   const pessoas = [
-    { nome: 'Diego Moreira', email: 'diego.moreira@exemplo.dev', cpf: '00000000001', perfis: [Perfil.ADMIN] },
-    { nome: 'Carla Mendes', email: 'carla.mendes@exemplo.dev', cpf: '00000000002', perfis: [Perfil.GESTOR], unidadeId: gerencia.id },
-    { nome: 'Ana Ribeiro', email: 'ana.ribeiro@exemplo.dev', cpf: '00000000003', perfis: [Perfil.ATE], fornecedorId: fornecedor.id },
-    { nome: 'Bruno Castro', email: 'bruno.castro@exemplo.dev', cpf: '00000000004', perfis: [Perfil.ATE], fornecedorId: fornecedor.id },
+    {
+      nome: 'Diego Moreira',
+      email: 'diego.moreira@exemplo.dev',
+      cpf: '00000000001',
+      perfis: [Perfil.ADMIN],
+    },
+    {
+      nome: 'Carla Mendes',
+      email: 'carla.mendes@exemplo.dev',
+      cpf: '00000000002',
+      perfis: [Perfil.GESTOR],
+      unidadeId: gerencia.id,
+    },
+    {
+      nome: 'Ana Ribeiro',
+      email: 'ana.ribeiro@exemplo.dev',
+      cpf: '00000000003',
+      perfis: [Perfil.ATE],
+      fornecedorId: fornecedor.id,
+    },
+    {
+      nome: 'Bruno Castro',
+      email: 'bruno.castro@exemplo.dev',
+      cpf: '00000000004',
+      perfis: [Perfil.ATE],
+      fornecedorId: fornecedor.id,
+    },
   ];
   const porEmail: Record<string, string> = {};
   for (const p of pessoas) {
@@ -72,21 +99,41 @@ async function main() {
   });
 
   const itensContrato = [
-    { descricao: 'Analista de sistemas pleno', quantidadeMinutos: horas(2000), valorHora: '100.00' },
-    { descricao: 'Desenvolvedor sênior', quantidadeMinutos: horas(1500), valorHora: '120.00' },
+    {
+      descricao: 'Analista de sistemas pleno',
+      quantidadeMinutos: horas(2000),
+      valorHora: '100.00',
+    },
+    {
+      descricao: 'Desenvolvedor sênior',
+      quantidadeMinutos: horas(1500),
+      valorHora: '120.00',
+    },
   ];
-  const itemPorDescricao: Record<string, { id: string; valorHora: string }> = {};
+  const itemPorDescricao: Record<string, { id: string; valorHora: string }> =
+    {};
   for (const item of itensContrato) {
     const existente = await prisma.itemContrato.findFirst({
       where: { contratoId: contrato.id, descricao: item.descricao },
     });
-    const salvo = existente ?? (await prisma.itemContrato.create({ data: { ...item, contratoId: contrato.id } }));
-    itemPorDescricao[item.descricao] = { id: salvo.id, valorHora: item.valorHora };
+    const salvo =
+      existente ??
+      (await prisma.itemContrato.create({
+        data: { ...item, contratoId: contrato.id },
+      }));
+    itemPorDescricao[item.descricao] = {
+      id: salvo.id,
+      valorHora: item.valorHora,
+    };
   }
 
   const os = await prisma.ordemServico.upsert({
     where: { numero: 'OS 0001/2026' },
-    update: { inicio: dia('2026-11-01'), fim: dia('2026-12-31'), status: 'ATIVA' },
+    update: {
+      inicio: dia('2026-11-01'),
+      fim: dia('2026-12-31'),
+      status: 'ATIVA',
+    },
     create: {
       numero: 'OS 0001/2026',
       descricao: 'Evolução do sistema de atendimento',
@@ -98,14 +145,27 @@ async function main() {
   });
 
   const itensOs = [
-    { descricao: 'Analista de sistemas pleno', minutos: horas(60), alocados: ['ana.ribeiro@exemplo.dev'] },
-    { descricao: 'Desenvolvedor sênior', minutos: horas(20), alocados: ['bruno.castro@exemplo.dev'] },
+    {
+      descricao: 'Analista de sistemas pleno',
+      minutos: horas(60),
+      alocados: ['ana.ribeiro@exemplo.dev'],
+    },
+    {
+      descricao: 'Desenvolvedor sênior',
+      minutos: horas(20),
+      alocados: ['bruno.castro@exemplo.dev'],
+    },
   ];
   const itemOsPorEmail: Record<string, string> = {};
   for (const item of itensOs) {
     const itemContrato = itemPorDescricao[item.descricao];
     const itemOs = await prisma.itemOS.upsert({
-      where: { ordemServicoId_itemContratoId: { ordemServicoId: os.id, itemContratoId: itemContrato.id } },
+      where: {
+        ordemServicoId_itemContratoId: {
+          ordemServicoId: os.id,
+          itemContratoId: itemContrato.id,
+        },
+      },
       update: { quantidadeMinutos: item.minutos },
       create: {
         ordemServicoId: os.id,
@@ -117,7 +177,9 @@ async function main() {
     for (const email of item.alocados) {
       itemOsPorEmail[email] = itemOs.id;
       await prisma.alocacao.upsert({
-        where: { itemOsId_pessoaId: { itemOsId: itemOs.id, pessoaId: porEmail[email] } },
+        where: {
+          itemOsId_pessoaId: { itemOsId: itemOs.id, pessoaId: porEmail[email] },
+        },
         update: {},
         create: { itemOsId: itemOs.id, pessoaId: porEmail[email] },
       });
@@ -133,10 +195,19 @@ async function main() {
     const periodoMensal = await prisma.periodoMensal.upsert({
       where: { referencia: ciclo.referencia },
       update: {},
-      create: { referencia: ciclo.referencia, inicio: dia(ciclo.inicio), fim: dia(ciclo.fim) },
+      create: {
+        referencia: ciclo.referencia,
+        inicio: dia(ciclo.inicio),
+        fim: dia(ciclo.fim),
+      },
     });
     await prisma.periodoFaturamento.upsert({
-      where: { periodoMensalId_ordemServicoId: { periodoMensalId: periodoMensal.id, ordemServicoId: os.id } },
+      where: {
+        periodoMensalId_ordemServicoId: {
+          periodoMensalId: periodoMensal.id,
+          ordemServicoId: os.id,
+        },
+      },
       update: {},
       create: { periodoMensalId: periodoMensal.id, ordemServicoId: os.id },
     });
@@ -147,11 +218,41 @@ async function main() {
   // 8h às 19h = 11h corridas - 1h de almoço = 8h regulares + 2h de banco.
   const carla = porEmail['carla.mendes@exemplo.dev'];
   const apontamentos = [
-    { email: 'ana.ribeiro@exemplo.dev', data: '2026-12-01', saida: 17, descricao: 'Levantamento de requisitos do módulo de cadastro', validado: true },
-    { email: 'ana.ribeiro@exemplo.dev', data: '2026-12-02', saida: 17, descricao: 'Modelagem das telas de cadastro', validado: true },
-    { email: 'ana.ribeiro@exemplo.dev', data: '2026-12-03', saida: 19, descricao: 'Revisão das regras de saldo com a gestão', validado: false },
-    { email: 'bruno.castro@exemplo.dev', data: '2026-12-01', saida: 17, descricao: 'Implementação da API de contratos', validado: true },
-    { email: 'bruno.castro@exemplo.dev', data: '2026-12-02', saida: 17, descricao: 'Testes automatizados da API de contratos', validado: false },
+    {
+      email: 'ana.ribeiro@exemplo.dev',
+      data: '2026-12-01',
+      saida: 17,
+      descricao: 'Levantamento de requisitos do módulo de cadastro',
+      validado: true,
+    },
+    {
+      email: 'ana.ribeiro@exemplo.dev',
+      data: '2026-12-02',
+      saida: 17,
+      descricao: 'Modelagem das telas de cadastro',
+      validado: true,
+    },
+    {
+      email: 'ana.ribeiro@exemplo.dev',
+      data: '2026-12-03',
+      saida: 19,
+      descricao: 'Revisão das regras de saldo com a gestão',
+      validado: false,
+    },
+    {
+      email: 'bruno.castro@exemplo.dev',
+      data: '2026-12-01',
+      saida: 17,
+      descricao: 'Implementação da API de contratos',
+      validado: true,
+    },
+    {
+      email: 'bruno.castro@exemplo.dev',
+      data: '2026-12-02',
+      saida: 17,
+      descricao: 'Testes automatizados da API de contratos',
+      validado: false,
+    },
   ];
   for (const a of apontamentos) {
     const pessoaId = porEmail[a.email];
@@ -188,7 +289,9 @@ async function main() {
     });
   }
 
-  console.log(`Seed concluído. Usuários: ${pessoas.map((p) => p.email).join(', ')} (senha ${SENHA_EXEMPLO}).`);
+  console.log(
+    `Seed concluído. Usuários: ${pessoas.map((p) => p.email).join(', ')} (senha ${SENHA_EXEMPLO}).`,
+  );
 }
 
 main()
