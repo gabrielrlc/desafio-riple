@@ -11,6 +11,7 @@ import { Entrar } from './paginas/entrar/entrar';
 import { Meus } from './paginas/meus/meus';
 import { Os } from './paginas/os/os';
 import { Pessoas } from './paginas/pessoas/pessoas';
+import { Validacao } from './paginas/validacao/validacao';
 
 /** Telas já prontas; as demais rotas do menu ainda abrem "Em construção". */
 const TELAS: Readonly<Record<string, Type<unknown>>> = {
@@ -20,6 +21,7 @@ const TELAS: Readonly<Record<string, Type<unknown>>> = {
   os: Os,
   apontar: Apontar,
   meus: Meus,
+  validacao: Validacao,
 };
 
 const telasDoMenu: Routes = itensComPerfis().map((item) => ({

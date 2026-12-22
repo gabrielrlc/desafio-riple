@@ -15,7 +15,7 @@ export interface ApontamentoPedido {
   descricao: string;
 }
 
-const CONSUMO = {
+export const CONSUMO = {
   status: true,
   minutosRegulares: true,
   minutosBanco: true,
@@ -23,7 +23,7 @@ const CONSUMO = {
   minutosFaturaveis: true,
 } satisfies Prisma.ApontamentoSelect;
 
-const INCLUIR = {
+export const INCLUIR = {
   itemOs: {
     select: {
       id: true,
@@ -33,13 +33,13 @@ const INCLUIR = {
   },
 } satisfies Prisma.ApontamentoInclude;
 
-type ApontamentoCompleto = Prisma.ApontamentoGetPayload<{
+export type ApontamentoCompleto = Prisma.ApontamentoGetPayload<{
   include: typeof INCLUIR;
 }>;
 
-const DATA = /^\d{4}-\d{2}-\d{2}$/;
-const dataIso = (d: Date) => d.toISOString().slice(0, 10);
-const dataBanco = (s: string) => new Date(`${s}T00:00:00Z`);
+export const DATA = /^\d{4}-\d{2}-\d{2}$/;
+export const dataIso = (d: Date) => d.toISOString().slice(0, 10);
+export const dataBanco = (s: string) => new Date(`${s}T00:00:00Z`);
 const nenhum = () => null;
 
 /** Data de hoje no fuso do projeto (AP-03). */
@@ -49,7 +49,7 @@ export function hojeEmSaoPaulo(agora = new Date()): string {
   }).format(agora);
 }
 
-const hhmm = (minutos: number) =>
+export const hhmm = (minutos: number) =>
   `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;
 
 @Injectable()
@@ -163,7 +163,7 @@ export class ApontamentoService {
       await tx.$queryRaw`SELECT id FROM itens_os WHERE id = ${item.id}::uuid FOR UPDATE`;
 
       const [periodo, outros, consumo] = await Promise.all([
-        this.situacaoDoPeriodo(tx, os.id, data),
+        situacaoDoPeriodo(tx, os.id, data),
         tx.apontamento.findMany({
           where: {
             pessoaId: usuario.id,
@@ -226,25 +226,25 @@ export class ApontamentoService {
     });
     return paraResposta(salvo);
   }
-
-  /** AP-05: ciclo que contém a data e, se já existir, o período dessa OS. */
-  private async situacaoDoPeriodo(
-    tx: Prisma.TransactionClient,
-    osId: string,
-    data: Date,
-  ): Promise<'SEM_PERIODO' | 'ABERTO' | 'FECHADO'> {
-    const ciclo = await tx.periodoMensal.findFirst({
-      where: { inicio: { lte: data }, fim: { gte: data } },
-      select: {
-        periodos: { where: { ordemServicoId: osId }, select: { status: true } },
-      },
-    });
-    if (!ciclo) return 'SEM_PERIODO';
-    return ciclo.periodos[0]?.status === 'FECHADO' ? 'FECHADO' : 'ABERTO';
-  }
 }
 
-function paraResposta(a: ApontamentoCompleto) {
+/** AP-05: ciclo que contém a data e, se já existir, o período dessa OS. */
+export async function situacaoDoPeriodo(
+  tx: Prisma.TransactionClient,
+  osId: string,
+  data: Date,
+): Promise<'SEM_PERIODO' | 'ABERTO' | 'FECHADO'> {
+  const ciclo = await tx.periodoMensal.findFirst({
+    where: { inicio: { lte: data }, fim: { gte: data } },
+    select: {
+      periodos: { where: { ordemServicoId: osId }, select: { status: true } },
+    },
+  });
+  if (!ciclo) return 'SEM_PERIODO';
+  return ciclo.periodos[0]?.status === 'FECHADO' ? 'FECHADO' : 'ABERTO';
+}
+
+export function paraResposta(a: ApontamentoCompleto) {
   return {
     id: a.id,
     data: dataIso(a.data),
@@ -256,6 +256,7 @@ function paraResposta(a: ApontamentoCompleto) {
     descricao: a.descricao,
     status: a.status,
     motivoRejeicao: a.motivoRejeicao,
+    justificativaAjuste: a.justificativaAjuste,
     minutosAlmoco: a.minutosAlmoco,
     minutosTrabalhados: a.minutosTrabalhados,
     minutosRegulares: a.minutosRegulares,

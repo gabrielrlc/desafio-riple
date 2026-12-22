@@ -22,6 +22,7 @@ function apontamento(id: string, extra: Partial<Apontamento> = {}): Apontamento 
     descricao: 'Desenvolvimento da tela',
     status: 'ENVIADO',
     motivoRejeicao: null,
+    justificativaAjuste: null,
     minutosAlmoco: 60,
     minutosTrabalhados: 480,
     minutosRegulares: 480,
@@ -136,6 +137,14 @@ describe('Meus apontamentos', () => {
     expect(linha('a2').querySelector('[data-testid="faturadas"] .muted')).toBeNull();
     expect(linha('a1').querySelector('[data-testid="motivo"]')?.classList).toContain('hint');
     expect(linha('a3').querySelector('[data-testid="motivo"]')).toBeNull();
+  });
+
+  it('P5: mostra a justificativa do ajuste feito pela gestão', async () => {
+    await abrir([apontamento('a9', { justificativaAjuste: 'Saiu às 16h, e não às 17h' })]);
+    expect(linha('a9').querySelector('[data-testid="ajuste"]')?.textContent?.trim()).toBe(
+      'Ajustado pela gestão: Saiu às 16h, e não às 17h',
+    );
+    expect(linha('a9').querySelector('[data-testid="ajuste"]')?.classList).toContain('hint');
   });
 
   it('P1: o profissional só acompanha, sem corrigir nem excluir', async () => {

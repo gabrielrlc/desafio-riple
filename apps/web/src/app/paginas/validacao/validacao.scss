@@ -1,0 +1,110 @@
+/* Indicadores do topo, como no protótipo. */
+.grid-kpi {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kpi {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+
+  span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  b {
+    font-size: 20px;
+  }
+}
+
+.calc {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin: 4px 0 16px;
+
+  > div {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+
+  b {
+    display: block;
+    font-size: 16px;
+  }
+
+  span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  > .calc-erro {
+    grid-column: 1 / -1;
+    margin: 0;
+    background: var(--err-soft);
+    color: var(--err);
+  }
+}
+
+.field.os {
+  flex: 1 1 280px;
+
+  select {
+    width: 100%;
+  }
+}
+
+.botoes .btn + .btn {
+  margin-left: 6px;
+}
+
+/* Larguras fixas que reproduzem o desenho da v5 sem rolagem lateral;
+   Profissional, OS e Atividades dividem o que sobra. */
+table.pendentes {
+  th.col-sel {
+    width: 28px;
+  }
+
+  th.col-data {
+    width: 92px;
+  }
+
+  th.col-hora {
+    width: 62px;
+  }
+
+  th.col-min {
+    width: 70px;
+    padding-left: 2px;
+  }
+
+  th.col-acoes {
+    width: 212px;
+  }
+
+  td.acoes {
+    white-space: nowrap;
+  }
+}
+
+td.acoes {
+  text-align: right;
+
+  .btn + .btn {
+    margin-left: 4px;
+  }
+}
+
+@media (max-width: 900px) {
+  .grid-kpi,
+  .calc {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

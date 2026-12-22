@@ -69,6 +69,7 @@ model Pessoa {
   alocacoes             Alocacao[]
   apontamentos          Apontamento[]        @relation("ApontamentoPessoa")
   apontamentosAvaliados Apontamento[]        @relation("ApontamentoAvaliador")
+  apontamentosAjustados Apontamento[]        @relation("ApontamentoAjustador")
   periodosFechados      PeriodoFaturamento[]
   linhasFaturamento     LinhaFaturamento[]
 
@@ -245,6 +246,10 @@ model Apontamento {
   avaliadoPorId        String?             @map("avaliado_por_id") @db.Uuid
   avaliadoPor          Pessoa?             @relation("ApontamentoAvaliador", fields: [avaliadoPorId], references: [id], onDelete: Restrict)
   avaliadoEm           DateTime?           @map("avaliado_em") @db.Timestamptz
+  justificativaAjuste  String?             @map("justificativa_ajuste")
+  ajustadoPorId        String?             @map("ajustado_por_id") @db.Uuid
+  ajustadoPor          Pessoa?             @relation("ApontamentoAjustador", fields: [ajustadoPorId], references: [id], onDelete: Restrict)
+  ajustadoEm           DateTime?           @map("ajustado_em") @db.Timestamptz
   periodoFaturamentoId String?             @map("periodo_faturamento_id") @db.Uuid
   periodoFaturamento   PeriodoFaturamento? @relation(fields: [periodoFaturamentoId], references: [id], onDelete: SetNull)
   criadoEm             DateTime            @default(now()) @map("criado_em") @db.Timestamptz

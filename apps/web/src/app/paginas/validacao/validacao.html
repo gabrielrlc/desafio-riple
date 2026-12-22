@@ -1,0 +1,328 @@
+@if (aviso(); as a) {
+  <div
+    class="msg"
+    [class.ok]="a.tipo === 'ok'"
+    [class.err]="a.tipo === 'err'"
+    role="status"
+    data-testid="aviso-validacao"
+  >
+    {{ a.texto }}
+  </div>
+}
+
+<h2>Validação de horas</h2>
+<p class="sub" data-testid="subtitulo">
+  @if (ehAdmin()) {
+    Horas registradas pelos profissionais das ordens de serviço de todas as unidades.
+  } @else {
+    Horas registradas pelos profissionais das ordens de serviço da sua unidade.
+  }
+</p>
+
+@if (erroLista(); as mensagem) {
+  <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
+}
+
+@if (carregando()) {
+  <div class="card muted" data-testid="carregando">Carregando...</div>
+} @else if (!erroLista()) {
+  <div class="grid-kpi">
+    <div class="kpi">
+      <span>Aguardando validação</span><b data-testid="kpi-pendentes">{{ pendentes().length }}</b>
+    </div>
+    <div class="kpi">
+      <span>Horas a faturar aguardando</span
+      ><b data-testid="kpi-horas">{{ fmt.formatarMinutos(totalAguardando()) }}</b>
+    </div>
+    <div class="kpi">
+      <span>Com extra ou banco</span><b data-testid="kpi-extra">{{ comExtraOuBanco() }}</b>
+    </div>
+    <div class="kpi">
+      <span>Validados no período</span><b data-testid="kpi-validados">{{ validados().length }}</b>
+    </div>
+  </div>
+
+  @if (editando(); as a) {
+    <section class="card" aria-labelledby="titulo-ajuste" data-testid="card-ajuste">
+      <h3 id="titulo-ajuste">
+        Editar apontamento de {{ a.pessoa.nome }}
+        @if (a.status === 'VALIDADO') {
+          <span class="badge ok">Validado</span>
+        } @else {
+          <span class="badge info">Aguardando validação</span>
+        }
+      </h3>
+      <p class="meta">
+        As horas são recalculadas e o saldo, o limite do dia e o período são conferidos de novo.
+        @if (a.status === 'VALIDADO') {
+          O apontamento continua validado, com o total a faturar recalculado.
+        }
+      </p>
+      <form [formGroup]="formAjuste" (ngSubmit)="ajustar()" novalidate data-testid="form-ajuste">
+        <div class="row">
+          <div class="field">
+            <label for="ed-data">Data</label>
+            <input id="ed-data" type="date" formControlName="data" [max]="hoje" required />
+          </div>
+          <div class="field os">
+            <label for="ed-item">Ordem de serviço</label>
+            <select id="ed-item" formControlName="itemOsId">
+              @for (o of opcoesAjuste(); track o.itemOsId) {
+                <option [value]="o.itemOsId">{{ o.os.numero }} · {{ o.perfil }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="ed-entrada">Entrada</label>
+            <input id="ed-entrada" type="time" formControlName="entrada" required />
+          </div>
+          <div class="field">
+            <label for="ed-saida">Saída</label>
+            <input id="ed-saida" type="time" formControlName="saida" required />
+          </div>
+        </div>
+        <div class="calc" data-testid="quadro-ajuste" aria-live="polite">
+          @if (quadroAjuste(); as q) {
+            @if ('erro' in q) {
+              <div class="msg err calc-erro">{{ q.erro }}</div>
+            } @else {
+              <div>
+                <span>Intervalo</span><b>{{ fmt.formatarMinutos(q.almoco) }}</b>
+              </div>
+              <div>
+                <span>Trabalhadas</span
+                ><b data-testid="ed-trabalhadas">{{ fmt.formatarMinutos(q.trabalhados) }}</b>
+              </div>
+              <div>
+                <span>Regulares</span><b>{{ fmt.formatarMinutos(q.regulares) }}</b>
+              </div>
+              <div>
+                <span>Banco de horas</span><b>{{ fmt.formatarMinutos(q.banco) }}</b>
+              </div>
+              <div>
+                <span>Horas extras</span><b>{{ fmt.formatarMinutos(q.extra) }}</b>
+              </div>
+            }
+          }
+        </div>
+        <div class="field">
+          <label for="ed-desc">Atividades realizadas</label>
+          <textarea id="ed-desc" formControlName="descricao" minlength="10" required></textarea>
+        </div>
+        <div class="field">
+          <label for="ed-just">Justificativa do ajuste</label>
+          <textarea
+            id="ed-just"
+            formControlName="justificativa"
+            minlength="10"
+            required
+            placeholder="Ex.: o profissional informou que saiu às 16h, e não às 17h"
+          ></textarea>
+        </div>
+        <div class="botoes">
+          <button type="submit" class="btn" [disabled]="ocupado()" data-testid="btn-salvar-ajuste">
+            Salvar ajuste
+          </button>
+          <button type="button" class="btn sec" (click)="cancelar()">Cancelar</button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (recusando(); as a) {
+    <section class="card" aria-labelledby="titulo-recusa" data-testid="card-recusa">
+      <h3 id="titulo-recusa">
+        Recusar apontamento de {{ a.pessoa.nome }} · {{ fmt.formatarData(a.data) }}
+      </h3>
+      <p class="meta">
+        O apontamento recusado não volta ao profissional e deixa de consumir o saldo da ordem de
+        serviço.
+      </p>
+      <form [formGroup]="formRecusa" (ngSubmit)="recusar()" novalidate>
+        <div class="field">
+          <label for="rej-motivo">Motivo da recusa</label>
+          <textarea
+            id="rej-motivo"
+            formControlName="motivo"
+            minlength="10"
+            required
+            placeholder="Explique por que as horas foram recusadas"
+          ></textarea>
+        </div>
+        <div class="botoes">
+          <button
+            type="submit"
+            class="btn danger"
+            [disabled]="ocupado()"
+            data-testid="btn-confirmar-recusa"
+          >
+            Recusar apontamento
+          </button>
+          <button type="button" class="btn sec" (click)="cancelar()">Cancelar</button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="card" aria-labelledby="titulo-pendentes">
+    <h3 id="titulo-pendentes">Aguardando validação</h3>
+    <table class="cards pendentes" data-testid="tabela-pendentes">
+      <thead>
+        <tr>
+          <th class="col-sel"><span class="sr-only">Selecionar</span></th>
+          <th class="col-data">Data</th>
+          <th class="col-pessoa">Profissional</th>
+          <th class="col-os">Ordem de serviço</th>
+          <th class="col-hora">Horário</th>
+          <th class="num col-min">Regulares</th>
+          <th class="num col-min">Banco</th>
+          <th class="num col-min">Extras</th>
+          <th class="num col-min">A faturar</th>
+          <th class="col-ativ">Atividades</th>
+          <th class="col-acoes"><span class="sr-only">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of pendentes(); track a.id) {
+          <tr [attr.data-apontamento]="a.id">
+            <td data-label="Selecionar">
+              <input
+                type="checkbox"
+                [checked]="marcado(a.id)"
+                (change)="alternar(a.id, $any($event.target).checked)"
+                [attr.aria-label]="
+                  'Selecionar apontamento de ' + a.pessoa.nome + ' em ' + fmt.formatarData(a.data)
+                "
+                data-testid="sel"
+              />
+            </td>
+            <td data-label="Data">{{ fmt.formatarData(a.data) }}</td>
+            <td data-label="Profissional">{{ a.pessoa.nome }}</td>
+            <td data-label="Ordem de serviço">
+              <div>
+                {{ a.os.numero }}
+                <div class="hint">{{ a.perfil }}</div>
+              </div>
+            </td>
+            <td data-label="Horário">{{ a.entrada }} às {{ a.saida }}</td>
+            <td data-label="Regulares" class="num">
+              {{ fmt.formatarMinutos(a.minutosRegulares) }}
+            </td>
+            <td data-label="Banco" class="num">{{ fmt.formatarMinutos(a.minutosBanco) }}</td>
+            <td data-label="Extras" class="num">
+              <div>
+                {{ fmt.formatarMinutos(a.minutosExtra) }}
+                @if (a.minutosExtra > 0) {
+                  <div class="hint">× {{ a.percentualExtra }}%</div>
+                }
+              </div>
+            </td>
+            <td data-label="A faturar" class="num">
+              <b data-testid="a-faturar">{{ fmt.formatarMinutos(a.minutosAFaturar) }}</b>
+            </td>
+            <td data-label="Atividades">
+              <div>
+                @if (temExtraOuBanco(a)) {
+                  <span class="badge warn" data-testid="selo-extra">Extra/banco</span>
+                }
+                <div class="hint">{{ a.descricao }}</div>
+              </div>
+            </td>
+            <td data-label="" class="acoes">
+              <button
+                type="button"
+                class="btn small"
+                (click)="validar(a)"
+                [disabled]="ocupado()"
+                data-testid="btn-validar"
+              >
+                Validar
+              </button>
+              <button
+                type="button"
+                class="btn small sec"
+                (click)="abrirAjuste(a)"
+                data-testid="btn-editar"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                class="btn small danger"
+                (click)="abrirRecusa(a)"
+                data-testid="btn-recusar"
+              >
+                Recusar
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="vazio" colspan="11" data-testid="sem-pendentes">
+              Nenhum apontamento aguardando validação.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (pendentes().length) {
+      <div class="botoes">
+        <button
+          type="button"
+          class="btn sec"
+          (click)="validarSelecionados()"
+          [disabled]="ocupado()"
+          data-testid="btn-lote"
+        >
+          Validar selecionados
+        </button>
+      </div>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="titulo-validados">
+    <h3 id="titulo-validados">Validados neste período</h3>
+    <table class="cards" data-testid="tabela-validados">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Profissional</th>
+          <th class="num">Total</th>
+          <th><span class="sr-only">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of validados(); track a.id) {
+          <tr [attr.data-validado]="a.id">
+            <td data-label="Data">{{ fmt.formatarData(a.data) }}</td>
+            <td data-label="Profissional">{{ a.pessoa.nome }}</td>
+            <td data-label="Total" class="num">{{ fmt.formatarMinutos(a.minutosAFaturar) }}</td>
+            <td data-label="" class="acoes">
+              <button
+                type="button"
+                class="btn small sec"
+                (click)="abrirAjuste(a)"
+                data-testid="btn-editar-validado"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                class="btn small sec"
+                (click)="desfazer(a)"
+                [disabled]="ocupado()"
+                data-testid="btn-desfazer"
+              >
+                Desfazer
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="vazio" colspan="4" data-testid="sem-validados">Nenhum.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}

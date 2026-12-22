@@ -31,7 +31,7 @@ O profissional registra o dia trabalhado numa OS em que está alocado, vê na ho
 
 - Registro em tempo real, "iniciar e finalizar" (AP-02), D8.
 - Apontamento sem OS (AP-13) e divisão automática (AP-14), D15 e D18.
-- Edição pelo gestor (P5): fica para o módulo de validação. Transferência para outra OS (AP-15): fora.
+- Edição pelo gestor (P5): feita no módulo de validação (spec 05). Transferência para outra OS (AP-15): fora.
 - Excluir apontamento: o protótipo não tem.
 - A segunda metade da AP-03 (se a data é hoje, a saída não passa da hora atual): o protótipo v4 só bloqueia a data futura. Fica como está no protótipo.
 

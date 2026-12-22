@@ -33,6 +33,8 @@ export interface Apontamento {
   descricao: string;
   status: StatusApontamento;
   motivoRejeicao: string | null;
+  /** P5: justificativa do último ajuste feito pela gestão. */
+  justificativaAjuste: string | null;
   /** Tempo sempre em minutos inteiros. */
   minutosAlmoco: number;
   minutosTrabalhados: number;

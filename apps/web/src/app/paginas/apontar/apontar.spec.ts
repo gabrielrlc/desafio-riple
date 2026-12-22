@@ -41,6 +41,7 @@ function apontamento(id: string, extra: Partial<Apontamento> = {}): Apontamento 
     descricao: 'Ajustes no relatório mensal',
     status: 'ENVIADO',
     motivoRejeicao: null,
+    justificativaAjuste: null,
     minutosAlmoco: 60,
     minutosTrabalhados: 510,
     minutosRegulares: 480,
