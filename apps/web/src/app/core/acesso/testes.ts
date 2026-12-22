@@ -11,3 +11,14 @@ export const USUARIO_GESTOR: Usuario = {
 };
 
 export const SESSAO_GESTOR: Sessao = { token: 'tok-123', usuario: USUARIO_GESTOR };
+
+export const USUARIO_ATE: Usuario = {
+  id: 'u2',
+  nome: 'Paulo Souza',
+  email: 'ate@exemplo.dev',
+  perfis: ['ATE'],
+  unidade: null,
+  fornecedor: { id: 'f1', razaoSocial: 'Fornecedor Exemplo Ltda' },
+};
+
+export const SESSAO_ATE: Sessao = { token: 'tok-456', usuario: USUARIO_ATE };

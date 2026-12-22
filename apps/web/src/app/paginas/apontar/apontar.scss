@@ -1,0 +1,62 @@
+/* Quadro do cálculo, como no protótipo. */
+.calc {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin: 4px 0 16px;
+
+  > div {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+
+  > div.total {
+    background: var(--brand-soft);
+    color: var(--brand);
+
+    span {
+      color: var(--brand);
+    }
+  }
+
+  b {
+    display: block;
+    font-size: 16px;
+  }
+
+  span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  > .calc-erro {
+    grid-column: 1 / -1;
+    margin: 0;
+    background: var(--err-soft);
+    color: var(--err);
+    padding: 11px 14px;
+  }
+}
+
+.field.os {
+  flex: 1 1 280px;
+
+  select {
+    width: 100%;
+  }
+}
+
+textarea {
+  min-height: 80px;
+}
+
+.row > .btn {
+  margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .calc {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

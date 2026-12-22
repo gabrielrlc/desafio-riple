@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AcessoModule } from './acesso/acesso.module.js';
 import { CadastrosModule } from './cadastros/cadastros.module.js';
 import { OsModule } from './os/os.module.js';
+import { ApontamentoModule } from './apontamento/apontamento.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -13,6 +14,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AcessoModule,
     CadastrosModule,
     OsModule,
+    ApontamentoModule,
     HealthModule,
   ],
 })

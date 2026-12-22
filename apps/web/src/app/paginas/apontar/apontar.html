@@ -1,0 +1,129 @@
+@if (aviso(); as a) {
+  <div
+    class="msg"
+    [class.ok]="a.tipo === 'ok'"
+    [class.err]="a.tipo === 'err'"
+    role="status"
+    data-testid="aviso-apontar"
+  >
+    {{ a.texto }}
+  </div>
+}
+
+<h2>Registrar horas</h2>
+
+@if (erroLista(); as mensagem) {
+  <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
+}
+
+@if (carregando()) {
+  <div class="card muted" data-testid="carregando">Carregando...</div>
+} @else if (!opcoes().length) {
+  @if (!erroLista()) {
+    <div class="msg info" data-testid="sem-opcoes">
+      Você ainda não está alocado em nenhuma ordem de serviço ativa.
+    </div>
+  }
+} @else {
+  <p class="sub" data-testid="subtitulo">
+    Registre o dia trabalhado. As horas seguem para validação da gestão e, depois de enviadas, só a
+    gestão pode ajustá-las.
+  </p>
+
+  <section class="card" aria-labelledby="titulo-apontar">
+    <h3 id="titulo-apontar" class="sr-only">Novo apontamento</h3>
+    <form [formGroup]="form" (ngSubmit)="enviar()" novalidate data-testid="form-apontar">
+      <div class="row">
+        <div class="field">
+          <label for="apt-data">Data</label>
+          <input id="apt-data" type="date" formControlName="data" [max]="hoje" required />
+        </div>
+        <div class="field os">
+          <label for="apt-os">Ordem de serviço</label>
+          <select id="apt-os" formControlName="itemOsId" required>
+            @for (o of opcoes(); track o.itemOsId) {
+              <option [value]="o.itemOsId">{{ o.os.numero }} · {{ o.perfil }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="apt-entrada">Entrada</label>
+          <input id="apt-entrada" type="time" formControlName="entrada" required />
+        </div>
+        <div class="field">
+          <label for="apt-saida">Saída</label>
+          <input id="apt-saida" type="time" formControlName="saida" required />
+        </div>
+      </div>
+
+      <div class="calc" data-testid="quadro" aria-live="polite">
+        @if (erroQuadro(); as erro) {
+          <div class="msg err calc-erro" data-testid="quadro-erro">{{ erro }}</div>
+        } @else if (quadro(); as q) {
+          <div>
+            <span>Intervalo</span
+            ><b data-testid="q-intervalo">{{ fmt.formatarMinutos(q.almoco) }}</b>
+          </div>
+          <div>
+            <span>Trabalhadas</span
+            ><b data-testid="q-trabalhadas">{{ fmt.formatarMinutos(q.trabalhados) }}</b>
+          </div>
+          <div>
+            <span>Regulares</span
+            ><b data-testid="q-regulares">{{ fmt.formatarMinutos(q.regulares) }}</b>
+          </div>
+          <div>
+            <span>Banco de horas</span
+            ><b data-testid="q-banco">{{ fmt.formatarMinutos(q.banco) }}</b>
+          </div>
+          <div>
+            <span>Horas extras</span><b data-testid="q-extra">{{ fmt.formatarMinutos(q.extra) }}</b>
+          </div>
+          <div class="total">
+            <span>Hora extra no contrato</span
+            ><b data-testid="q-percentual">{{
+              percentual() === null ? '—' : percentual() + '%'
+            }}</b>
+          </div>
+        }
+      </div>
+
+      <div class="field">
+        <label for="apt-descricao">Atividades realizadas</label>
+        <textarea id="apt-descricao" formControlName="descricao" minlength="10" required></textarea>
+      </div>
+
+      <div class="row">
+        <button type="submit" class="btn" [disabled]="enviando()" data-testid="btn-enviar">
+          @if (enviando()) {
+            Enviando...
+          } @else {
+            Enviar
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="titulo-saldo">
+    <h3 id="titulo-saldo">Saldo disponível</h3>
+    <table class="cards" data-testid="tabela-saldo">
+      <thead>
+        <tr>
+          <th>Ordem de serviço</th>
+          <th>Perfil</th>
+          <th class="num">Saldo</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of opcoes(); track o.itemOsId) {
+          <tr>
+            <td data-label="Ordem de serviço">{{ o.os.numero }}</td>
+            <td data-label="Perfil">{{ o.perfil }}</td>
+            <td data-label="Saldo" class="num">{{ fmt.formatarMinutos(o.saldoMinutos) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}

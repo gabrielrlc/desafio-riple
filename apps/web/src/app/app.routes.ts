@@ -4,9 +4,11 @@ import { autenticadoGuard, perfilGuard, visitanteGuard } from './core/acesso/gua
 import { itensComPerfis } from './core/acesso/menu';
 import { SessaoService } from './core/acesso/sessao.service';
 import { Shell } from './layout/shell/shell';
+import { Apontar } from './paginas/apontar/apontar';
 import { Cadastros } from './paginas/cadastros/cadastros';
 import { EmConstrucao } from './paginas/em-construcao/em-construcao';
 import { Entrar } from './paginas/entrar/entrar';
+import { Meus } from './paginas/meus/meus';
 import { Os } from './paginas/os/os';
 import { Pessoas } from './paginas/pessoas/pessoas';
 
@@ -15,6 +17,8 @@ const TELAS: Readonly<Record<string, Type<unknown>>> = {
   cadastros: Cadastros,
   pessoas: Pessoas,
   os: Os,
+  apontar: Apontar,
+  meus: Meus,
 };
 
 const telasDoMenu: Routes = itensComPerfis().map((item) => ({
