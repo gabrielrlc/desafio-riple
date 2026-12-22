@@ -1,0 +1,263 @@
+<h2>Ordens de serviço</h2>
+<p class="sub">Ordens de serviço da sua unidade, com o saldo de horas de cada perfil.</p>
+
+@if (erroLista(); as mensagem) {
+  <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
+}
+
+@if (carregando()) {
+  <div class="card muted" data-testid="carregando">Carregando...</div>
+} @else {
+  @for (o of ordens(); track o.id) {
+    <section class="card" data-testid="card-os" [attr.data-os]="o.id">
+      <h3>
+        {{ o.numero }}
+        <span [class]="'badge ' + classeStatus(o.status)" data-testid="status-os">
+          {{ rotuloStatus(o.status) }}
+        </span>
+      </h3>
+      <p class="meta" data-testid="meta-os">
+        {{ o.contrato.fornecedor.razaoSocial }} · contrato {{ o.contrato.numero }} ·
+        {{ o.unidade.nome }} · {{ fmt.formatarData(o.inicio) }} a {{ fmt.formatarData(o.fim) }}
+      </p>
+
+      <table class="cards" data-testid="tabela-itens-os">
+        <thead>
+          <tr>
+            <th>Perfil profissional</th>
+            <th class="col-profissionais">Profissionais</th>
+            <th class="num">Horas da OS</th>
+            <th class="num">Consumido</th>
+            <th class="num">Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of o.itens; track i.id) {
+            <tr [attr.data-item]="i.id">
+              <td data-label="Perfil profissional">{{ i.descricao }}</td>
+              <td data-label="Profissionais">
+                <div class="profissionais">
+                  @if (i.alocados.length) {
+                    <span data-testid="alocados">{{ nomesAlocados(i) }}</span>
+                  } @else {
+                    <span class="muted" data-testid="alocados">Nenhum profissional</span>
+                  }
+                  @if (podeGerenciar()) {
+                    @let opcoes = elegiveisItem(o, i);
+                    @if (opcoes.length) {
+                      <div class="alocar">
+                        <label class="sr-only" [attr.for]="'aloc-' + i.id">
+                          Profissional para alocar em {{ i.descricao }}
+                        </label>
+                        <select
+                          [id]="'aloc-' + i.id"
+                          [value]="escolha(i.id)"
+                          (change)="escolher(i.id, $event)"
+                        >
+                          <option value="">Escolha o profissional</option>
+                          @for (p of opcoes; track p.id) {
+                            <option [value]="p.id">{{ p.nome }}</option>
+                          }
+                        </select>
+                        <button
+                          type="button"
+                          class="btn sec small"
+                          data-testid="btn-alocar"
+                          [disabled]="ocupada() === o.id"
+                          (click)="alocar(o, i)"
+                        >
+                          Alocar
+                        </button>
+                      </div>
+                    }
+                  }
+                </div>
+              </td>
+              <td data-label="Horas da OS" class="num">
+                {{ fmt.formatarMinutos(i.quantidadeMinutos) }}
+              </td>
+              <td data-label="Consumido" class="num">
+                {{ fmt.formatarMinutos(i.consumidoMinutos) }}
+              </td>
+              <td data-label="Saldo" class="num">
+                <div class="saldo">
+                  <span data-testid="saldo">{{ fmt.formatarMinutos(i.saldoMinutos) }}</span>
+                  <div class="bar" role="img" [attr.aria-label]="percentual(i) + '% consumido'">
+                    <i [class.high]="alto(i)" [style.width.%]="percentual(i)"></i>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="vazio" colspan="5">Nenhum perfil nesta OS.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (podeGerenciar() && acoesStatus(o.status).length) {
+        <div class="row botoes" data-testid="acoes-status">
+          @for (a of acoesStatus(o.status); track a.para) {
+            <button
+              type="button"
+              class="btn small"
+              [class.sec]="a.para !== 'ENCERRADA'"
+              [class.danger]="a.para === 'ENCERRADA'"
+              [disabled]="ocupada() === o.id"
+              (click)="mudarStatus(o, a)"
+            >
+              {{ a.rotulo }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (avisoOs(); as ao) {
+        @if (ao.osId === o.id) {
+          <div
+            class="msg aviso-os"
+            [class.ok]="ao.aviso.tipo === 'ok'"
+            [class.err]="ao.aviso.tipo === 'err'"
+            role="status"
+            data-testid="aviso-os"
+          >
+            {{ ao.aviso.texto }}
+          </div>
+        }
+      }
+    </section>
+  } @empty {
+    @if (!erroLista()) {
+      <div class="card muted" data-testid="lista-vazia">Nenhuma ordem de serviço ainda.</div>
+    }
+  }
+}
+
+@if (podeGerenciar()) {
+  <section class="card" aria-labelledby="titulo-nova-os">
+    <h3 id="titulo-nova-os">Nova ordem de serviço</h3>
+    <form [formGroup]="form" (ngSubmit)="salvar()" novalidate data-testid="form-os">
+      <div class="row">
+        <div class="field">
+          <label for="os-numero">Número</label>
+          <input
+            id="os-numero"
+            formControlName="numero"
+            required
+            placeholder="OS 0002/2026"
+            autocomplete="off"
+          />
+        </div>
+        <div class="field grow">
+          <label for="os-descricao">Descrição</label>
+          <input id="os-descricao" formControlName="descricao" required autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="os-sei">Processo SEI (opcional)</label>
+          <input id="os-sei" formControlName="processoSei" autocomplete="off" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="field grow">
+          <label for="os-contrato">Contrato</label>
+          <select id="os-contrato" formControlName="contratoId" required>
+            <option value="">Escolha o contrato</option>
+            @for (c of contratosAtivos(); track c.id) {
+              <option [value]="c.id">{{ c.numero }} · {{ c.fornecedor.razaoSocial }}</option>
+            }
+          </select>
+        </div>
+        <div class="field grow">
+          <label for="os-unidade">Unidade</label>
+          <select id="os-unidade" formControlName="unidadeId" required>
+            <option value="">Escolha a unidade</option>
+            @for (u of unidades(); track u.id) {
+              <option [value]="u.id">{{ u.sigla }} · {{ u.nome }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="os-inicio">Início</label>
+          <input id="os-inicio" type="date" formControlName="inicio" required />
+        </div>
+        <div class="field">
+          <label for="os-fim">Fim</label>
+          <input id="os-fim" type="date" formControlName="fim" required />
+        </div>
+      </div>
+
+      @if (itensContrato().length) {
+        <table class="cards" data-testid="tabela-perfis-contrato" formArrayName="itens">
+          <thead>
+            <tr>
+              <th>Perfil profissional</th>
+              <th class="num">Disponível no contrato</th>
+              <th>Horas na OS</th>
+              <th>Profissionais</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of itensContrato(); track item.id; let idx = $index) {
+              <tr [formGroupName]="idx" [attr.data-item-contrato]="item.id">
+                <td data-label="Perfil profissional">{{ item.descricao }}</td>
+                <td data-label="Disponível no contrato" class="num">
+                  {{ fmt.formatarMinutos(item.disponivelMinutos) }}
+                </td>
+                <td data-label="Horas na OS">
+                  <label class="sr-only" [attr.for]="'os-horas-' + item.id">
+                    Horas de {{ item.descricao }} na OS
+                  </label>
+                  <input
+                    [id]="'os-horas-' + item.id"
+                    type="number"
+                    min="0"
+                    step="1"
+                    inputmode="numeric"
+                    formControlName="horas"
+                    class="curto"
+                  />
+                </td>
+                <td data-label="Profissionais">
+                  @if (elegiveisContrato().length) {
+                    <div class="lista-checks" formGroupName="pessoas">
+                      @for (p of elegiveisContrato(); track p.id) {
+                        <label>
+                          <input
+                            type="checkbox"
+                            [formControlName]="p.id"
+                            [attr.data-pessoa]="p.id"
+                          />
+                          {{ p.nome }}
+                        </label>
+                      }
+                    </div>
+                  } @else {
+                    <span class="muted">Nenhum profissional do fornecedor</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      <div class="row botoes">
+        <button type="submit" class="btn" [disabled]="enviando()">
+          {{ enviando() ? 'Abrindo...' : 'Abrir ordem de serviço' }}
+        </button>
+      </div>
+    </form>
+    @if (aviso(); as a) {
+      <div
+        class="msg aviso-form"
+        [class.ok]="a.tipo === 'ok'"
+        [class.err]="a.tipo === 'err'"
+        role="status"
+        data-testid="aviso-os-form"
+      >
+        {{ a.texto }}
+      </div>
+    }
+  </section>
+}

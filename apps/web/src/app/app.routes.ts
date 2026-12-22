@@ -7,12 +7,14 @@ import { Shell } from './layout/shell/shell';
 import { Cadastros } from './paginas/cadastros/cadastros';
 import { EmConstrucao } from './paginas/em-construcao/em-construcao';
 import { Entrar } from './paginas/entrar/entrar';
+import { Os } from './paginas/os/os';
 import { Pessoas } from './paginas/pessoas/pessoas';
 
 /** Telas já prontas; as demais rotas do menu ainda abrem "Em construção". */
 const TELAS: Readonly<Record<string, Type<unknown>>> = {
   cadastros: Cadastros,
   pessoas: Pessoas,
+  os: Os,
 };
 
 const telasDoMenu: Routes = itensComPerfis().map((item) => ({

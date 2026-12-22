@@ -1,0 +1,126 @@
+# 03 - Ordem de serviço
+
+**Issue:** #3 · **Protótipo:** https://riple-do-zero.vercel.app/prototipo/v4 (Gestor, tela "Ordens de serviço")
+
+## Objetivo
+
+O gestor abre a OS sobre um contrato: escolhe quanto de cada perfil profissional a OS reserva, aloca os profissionais do fornecedor e acompanha o saldo de horas de cada perfil. Isso deixa tudo pronto para o profissional apontar (módulo 4).
+
+## Regras que entram
+
+| Regra | Resumo | Fonte |
+|---|---|---|
+| OS-01 | Número único, contrato, unidade e vigência (sem projeto e sem ESP, D15) | aba Regras de negócio |
+| OS-02 | A vigência da OS cabe na vigência do contrato | aba Regras de negócio |
+| OS-07 | Item da OS aponta para um item (não grupo) do contrato, não passa do disponível e copia o valor da hora | aba Regras de negócio |
+| OS-08 | Só o profissional alocado num item aponta na OS; pode estar em vários itens | aba Regras de negócio |
+| SAL-01 | Saldo = capacidade menos consumo; enviado e validado consomem, rejeitado não | aba Regras de negócio |
+| SAL-03 | O saldo é controlado por item da OS | aba Regras de negócio |
+| AC-05 | O gestor vê e gerencia a OS da sua unidade e das unidades abaixo; o admin vê tudo | aba Regras de negócio |
+| AC-06 | O profissional só vê as OS em que está alocado | aba Regras de negócio |
+
+## Decisões que valem aqui
+
+- D14: só se aloca profissional do fornecedor do contrato (responde OS-09).
+- D15: OS sem ESP e sem projeto; status ativa, suspensa e encerrada.
+- D24 e D26: enquanto o apontamento está enviado, ele consome a previsão (regulares + banco + extra x percentual do contrato), calculada na hora; o validado consome as horas faturáveis gravadas.
+- AP-12: cada apontamento vira minutos inteiros antes de somar; meio minuto exato arredonda para baixo.
+
+## Simplificação assumida (nova)
+
+- **Transições de status** (OS-05 está em dúvida no Riple): ativa e suspensa trocam entre si; ativa ou suspensa podem ser encerradas; encerrada não volta. Só a OS ativa recebe apontamento (AP-04, módulo 4).
+
+## Diferenças em relação ao protótipo v4
+
+Comparado tela a tela em 22/12 (D35 a D37):
+
+- **Alinhado ao protótipo:** com um só contrato ativo, ele já vem escolhido na nova OS; os dados de exemplo são os do protótipo (OS 0001 de 01/11 a 31/12, 60h e 20h, saldo de 34h e 4h).
+- **Mantido, como decisão:** descrição e processo SEI na nova OS (OS-01); botões de status e "Alocar" no cartão da OS; unidade escolhida numa lista, e não digitada.
+- **Diferenças visuais mantidas:** horas sempre no formato "320h" ou "134h30" e milhar com ponto ("1.680h").
+
+## Fica de fora
+
+- OS por pontos de função, mista e provisória (OS-06, OS-10), D8.
+- ESP, projeto e a reserva do valor da OS na ESP (OS-03), D15.
+- Alertas de consumo de saldo (SAL-06).
+- Editar a OS, mudar a quantidade de um item, acrescentar item depois de aberta e remover alocação: o fluxo da demo só abre e aloca.
+- Fiscal da OS (só aparece nos documentos do SEI, cortados).
+- Saldo negativo (SAL-05): sem edição de quantidade nem lançamento de exceção, ele não acontece.
+
+## Contrato da API
+
+| Método e rota | Quem | Corpo | Resposta |
+|---|---|---|---|
+| `GET /api/os` | todos | | lista de OS visíveis (AC-05, AC-06) |
+| `POST /api/os` | Admin, Gestor | `{ numero, descricao, processoSei?, contratoId, unidadeId, inicio, fim, itens: [{ itemContratoId, quantidadeMinutos, pessoaIds? }] }` | `201` OS |
+| `PATCH /api/os/:id/status` | Admin, Gestor | `{ status }` | `200` OS |
+| `POST /api/os/:id/itens/:itemId/alocacoes` | Admin, Gestor | `{ pessoaId }` | `201` OS |
+
+OS na resposta:
+
+```json
+{
+  "id": "...", "numero": "OS 0002/2026", "descricao": "...", "processoSei": null,
+  "status": "ATIVA", "inicio": "2026-12-01", "fim": "2026-12-31",
+  "unidade": { "id": "...", "nome": "...", "sigla": "..." },
+  "contrato": { "id": "...", "numero": "...", "fornecedor": { "id": "...", "razaoSocial": "..." } },
+  "capacidadeMinutos": 9600, "consumidoMinutos": 480, "saldoMinutos": 9120, "valorTotal": "16000.00",
+  "itens": [{
+    "id": "...", "itemContratoId": "...", "descricao": "Analista pleno",
+    "quantidadeMinutos": 9600, "valorHora": "100.00",
+    "consumidoMinutos": 480, "saldoMinutos": 9120,
+    "alocados": [{ "id": "...", "nome": "..." }]
+  }]
+}
+```
+
+- Para o profissional, a lista traz só as OS em que ele está alocado.
+- O gestor só abre OS e muda status em OS da unidade dele ou de uma abaixo dela. Fora disso, `403`.
+- Erro de regra: `400 { message }`. Número repetido: `409`. OS que não existe ou que a pessoa não vê: `404`.
+
+### Mensagens
+
+- "Informe o número da OS." / "Informe a descrição da OS." / "Contrato não encontrado." / "Unidade não encontrada."
+- "O fim da vigência deve ser depois do início."
+- "A vigência da OS precisa estar dentro da vigência do contrato."
+- "Informe as horas de pelo menos um perfil."
+- "O perfil não pertence ao contrato da OS."
+- "O mesmo perfil aparece mais de uma vez."
+- "As horas de cada perfil devem ser maiores que zero."
+- "O contrato não tem horas disponíveis suficientes para \"<perfil>\"."
+- "Só se aloca profissional do fornecedor do contrato." / "Só se aloca pessoa com perfil Profissional." / "Profissional desativado não pode ser alocado."
+- "Profissional já alocado neste perfil."
+- "Você só gerencia OS da sua unidade e das unidades abaixo dela."
+- "Mudança de status não permitida: de <de> para <para>."
+- "Já existe OS com este número."
+
+## Cenários
+
+### OS-02: vigência
+- Dado o contrato de 01/01/2026 a 31/12/2026, OS de 01/12/2026 a 31/12/2026 é aceita.
+- OS de 01/12/2026 a 15/01/2027 é recusada com a mensagem de vigência.
+- OS com fim antes do início é recusada (fim igual ao início vale, como no contrato).
+
+### OS-07: horas do contrato
+- Dado o item com 1.000h e 600h já reservadas por outra OS, pedir 400h é aceito; 401h é recusado.
+- Duas OS abertas ao mesmo tempo não passam juntas do disponível (a reserva trava os itens do contrato).
+- O valor da hora do item da OS é o do item do contrato no momento da abertura.
+
+### D14 e OS-08: alocação
+- Profissional de outro fornecedor é recusado.
+- Gestor ou Admin sem perfil Profissional é recusado.
+- O mesmo profissional pode estar em dois itens da mesma OS; no mesmo item duas vezes, não.
+
+### SAL-01 e SAL-03: saldo
+- Item com 80h, um apontamento validado de 8h faturáveis e um enviado com previsão de 10h: consumido 18h, saldo 62h.
+- Apontamento rejeitado não consome.
+- Previsão de um enviado com 8h regulares, 2h de banco e 1h de extra a 150%: 11h30.
+- Extra de 1 minuto a 150% dá 1,5 minuto: arredonda para 1 minuto.
+
+### Status
+- Ativa para suspensa, suspensa para ativa, ativa para encerrada e suspensa para encerrada são aceitas.
+- Encerrada para qualquer outro é recusada.
+
+### Visibilidade
+- O gestor da Gerência vê a OS da Gerência; não vê a OS de uma unidade fora da árvore dele.
+- O profissional vê só as OS em que está alocado.

@@ -55,7 +55,7 @@ Com mais de um perfil, o menu junta os itens, sem repetir (AC-02).
 
 ### AC-11: login
 
-- **Dado** a pessoa ativa `gestor@exemplo.dev` com senha `riple123`
+- **Dado** a pessoa ativa `carla.mendes@exemplo.dev` com senha `riple123`
 - **Quando** ela entra com esse e-mail (em qualquer caixa) e essa senha
 - **Então** recebe o token e os dados dela, com os perfis
 

@@ -32,7 +32,9 @@ O administrador cadastra fornecedores, contratos com os perfis profissionais (ho
 
 ## Acréscimo ao protótipo
 
-O protótipo v3 não tem cadastro de pessoas, e sem ele não há como alocar alguém de um fornecedor novo. Entra uma tela "Pessoas" no menu do administrador.
+O protótipo v3 não tem cadastro de pessoas, e sem ele não há como alocar alguém de um fornecedor novo. Entra uma tela "Pessoas" no menu do administrador (já no protótipo v4).
+
+Diferenças em relação ao v4, decididas na D35: a pessoa pode ter vários perfis (caixas de marcar, regra AC-02), e o menu do usuário mostra o e-mail e "Sair" em vez de "Trocar de usuário".
 
 ## Contrato da API
 
