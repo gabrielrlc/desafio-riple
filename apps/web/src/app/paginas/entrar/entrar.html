@@ -1,0 +1,50 @@
+<div class="login-wrap">
+  <div class="login-art">
+    <div class="brand"><span class="logo">R</span>Riple</div>
+    <div>
+      <h1>Horas, ordens de serviço e faturamento em um só lugar.</h1>
+      <p>
+        Apontamento de horas de profissionais terceirizados, validação pela gestão e fechamento para
+        faturamento dos fornecedores.
+      </p>
+    </div>
+    <small class="copy">© 2026 Riple</small>
+  </div>
+
+  <div class="login-form">
+    <form [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+      <h2>Entrar</h2>
+      <p class="muted intro">Use seu e-mail institucional.</p>
+
+      @if (erro(); as mensagem) {
+        <div class="msg err" role="alert" data-testid="erro-login">{{ mensagem }}</div>
+      }
+
+      <div class="field">
+        <label for="login-email">E-mail</label>
+        <input
+          id="login-email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          placeholder="nome@empresa.com.br"
+          required
+        />
+      </div>
+      <div class="field">
+        <label for="login-senha">Senha</label>
+        <input
+          id="login-senha"
+          type="password"
+          formControlName="senha"
+          autocomplete="current-password"
+          placeholder="Sua senha"
+          required
+        />
+      </div>
+      <button type="submit" class="btn" [disabled]="enviando()">
+        {{ enviando() ? 'Entrando...' : 'Entrar' }}
+      </button>
+    </form>
+  </div>
+</div>

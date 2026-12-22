@@ -33,7 +33,7 @@ grep -rn "AP-05" apps/api/src
 
 | Nº | Módulo | Spec | Issue |
 |---|---|---|---|
-| 1 | Acesso e perfis | _a escrever_ | [#1](https://github.com/gabrielrlc/desafio-riple/issues/1) |
+| 1 | Acesso e perfis | [01-acesso.md](01-acesso.md) | [#1](https://github.com/gabrielrlc/desafio-riple/issues/1) |
 | 2 | Cadastros | _a escrever_ | [#2](https://github.com/gabrielrlc/desafio-riple/issues/2) |
 | 3 | Ordem de serviço | _a escrever_ | [#3](https://github.com/gabrielrlc/desafio-riple/issues/3) |
 | 4 | Apontamento de horas | _a escrever_ | [#4](https://github.com/gabrielrlc/desafio-riple/issues/4) |

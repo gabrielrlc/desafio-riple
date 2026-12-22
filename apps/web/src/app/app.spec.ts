@@ -1,12 +1,71 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { App } from './app';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from './app.routes';
+import { CHAVE_SESSAO } from './core/acesso/sessao.service';
+import { SESSAO_GESTOR } from './core/acesso/testes';
 
-describe('App', () => {
-  it('renderiza o topo com a marca', async () => {
-    TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] });
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.marca')?.textContent).toBe('Riple');
+describe('rotas e shell', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    localStorage.clear();
+  });
+
+  it('sem sessão, manda para /entrar', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    expect(TestBed.inject(Router).url).toBe('/entrar');
+    expect(harness.routeNativeElement?.querySelector('h2')?.textContent).toBe('Entrar');
+  });
+
+  it('com sessão de gestor, abre a primeira tela do menu no shell', async () => {
+    localStorage.setItem(CHAVE_SESSAO, JSON.stringify(SESSAO_GESTOR));
+    const harness = await RouterTestingHarness.create('/');
+    const el = harness.fixture.nativeElement as HTMLElement;
+
+    expect(TestBed.inject(Router).url).toBe('/os');
+    expect(el.querySelector('.crumb')?.textContent).toBe('Ordens de serviço');
+    expect([...el.querySelectorAll('.side nav a')].map((a) => a.textContent?.trim())).toEqual([
+      'Ordens de serviço',
+      'Validação de horas',
+      'Períodos',
+      'Faturamento',
+    ]);
+    expect(el.querySelector('.foot')?.textContent).toBe('Gerência de Sistemas');
+    expect(el.querySelector('.avatar')?.textContent).toBe('CM');
+  });
+
+  it('gestor não abre tela só de administrador', async () => {
+    localStorage.setItem(CHAVE_SESSAO, JSON.stringify(SESSAO_GESTOR));
+    await RouterTestingHarness.create('/cadastros');
+    expect(TestBed.inject(Router).url).toBe('/os');
+  });
+
+  it('logado em /entrar vai para a primeira tela', async () => {
+    localStorage.setItem(CHAVE_SESSAO, JSON.stringify(SESSAO_GESTOR));
+    await RouterTestingHarness.create('/entrar');
+    expect(TestBed.inject(Router).url).toBe('/os');
+  });
+
+  it('Sair no menu do usuário apaga a sessão e volta ao login', async () => {
+    localStorage.setItem(CHAVE_SESSAO, JSON.stringify(SESSAO_GESTOR));
+    const harness = await RouterTestingHarness.create('/');
+    const el = harness.fixture.nativeElement as HTMLElement;
+
+    el.querySelector<HTMLButtonElement>('.user-btn')!.click();
+    await harness.fixture.whenStable();
+    el.querySelector<HTMLButtonElement>('.menu .sair')!.click();
+    await harness.fixture.whenStable();
+
+    expect(localStorage.getItem(CHAVE_SESSAO)).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/entrar');
   });
 });
