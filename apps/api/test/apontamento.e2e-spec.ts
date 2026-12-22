@@ -289,45 +289,36 @@ describe('Apontamento (e2e)', () => {
     );
   });
 
-  it('D10: enviado não pode ser corrigido', async () => {
-    const res = await como('ana', http().put(`/api/apontamentos/${ids.ap1}`))
+  it('P1: o profissional não altera nem exclui o apontamento enviado', async () => {
+    await como('ana', http().put(`/api/apontamentos/${ids.ap1}`))
       .send(corpo({ saida: '12:00' }))
-      .expect(400);
-    expect(res.body.message).toBe(
-      'Só o apontamento devolvido pela gestão pode ser corrigido.',
+      .expect(404);
+    await como('ana', http().delete(`/api/apontamentos/${ids.ap1}`)).expect(
+      404,
     );
+    const salvo = await prisma.apontamento.findUnique({
+      where: { id: ids.ap1 },
+    });
+    expect(salvo?.status).toBe('ENVIADO');
   });
 
-  it('D10: devolvido é corrigido, volta para enviado e perde o motivo', async () => {
+  it('SAL-03: o recusado não consome saldo e fica como está', async () => {
     await prisma.apontamento.update({
       where: { id: ids.ap1 },
       data: {
         status: 'REJEITADO',
-        motivoRejeicao: 'Horário de saída errado',
+        motivoRejeicao: 'Horas não conferem com o registro de acesso',
         avaliadoPorId: ids.gestor,
         avaliadoEm: new Date(),
       },
     });
-    // Devolvido não consome: o saldo volta a 20h.
     const op = await como('ana', http().get('/api/apontamentos/opcoes'));
     expect(op.body[0].saldoMinutos).toBe(20 * 60);
-
-    const res = await como('ana', http().put(`/api/apontamentos/${ids.ap1}`))
-      .send(corpo({ entrada: '08:00', saida: '17:00' }))
-      .expect(200);
-    expect(res.body).toMatchObject({
-      id: ids.ap1,
-      status: 'ENVIADO',
-      motivoRejeicao: null,
-      minutosTrabalhados: 480,
-      minutosExtra: 0,
+    const lista = await como('ana', http().get('/api/apontamentos'));
+    expect(lista.body[0]).toMatchObject({
+      status: 'REJEITADO',
+      motivoRejeicao: 'Horas não conferem com o registro de acesso',
     });
-  });
-
-  it('D10: apontamento de outra pessoa não é encontrado', async () => {
-    await como('bia', http().put(`/api/apontamentos/${ids.ap1}`))
-      .send(corpo())
-      .expect(404);
   });
 
   it('A lista traz só os apontamentos da própria pessoa', async () => {

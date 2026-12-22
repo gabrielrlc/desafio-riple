@@ -1,14 +1,11 @@
 import type { StatusOs } from '../../os/regras/os.js';
-import {
-  previsaoMinutos,
-  type SituacaoApontamento,
-} from '../../os/regras/saldo.js';
+import { previsaoMinutos } from '../../os/regras/saldo.js';
 import { calcularMinutos } from './calculo.js';
 
 const LIMITE_DIA = 12 * 60;
 const DESCRICAO_MINIMA = 10;
 
-/** Outro apontamento da pessoa no mesmo dia (sem os devolvidos). */
+/** Outro apontamento da pessoa no mesmo dia (sem os recusados). */
 export interface OutroDoDia {
   entradaMinuto: number;
   saidaMinuto: number;
@@ -92,9 +89,4 @@ export function verificarApontamento(c: ContextoApontamento): string | null {
     return `Saldo insuficiente na ordem de serviço: este registro pode consumir ${formatarMinutos(previsao)} e o saldo disponível é ${formatarMinutos(c.saldoMinutos)}. Procure a gestão da OS.`;
   }
   return null;
-}
-
-/** D10: só o devolvido volta para o profissional corrigir. */
-export function podeCorrigir(status: SituacaoApontamento): boolean {
-  return status === 'REJEITADO';
 }

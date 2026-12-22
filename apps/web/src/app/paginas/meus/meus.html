@@ -1,17 +1,8 @@
-@if (aviso(); as a) {
-  <div
-    class="msg"
-    [class.ok]="a.tipo === 'ok'"
-    [class.err]="a.tipo === 'err'"
-    role="status"
-    data-testid="aviso-meus"
-  >
-    {{ a.texto }}
-  </div>
-}
-
 <h2>Meus apontamentos</h2>
-<p class="sub">Acompanhe a situação das horas que você registrou.</p>
+<p class="sub">
+  Acompanhe a situação das horas que você registrou. Para corrigir um registro, fale com a gestão da
+  ordem de serviço.
+</p>
 
 @if (erroLista(); as mensagem) {
   <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
@@ -29,8 +20,7 @@
           <th>Horário</th>
           <th class="num">Trabalhadas</th>
           <th class="num">Faturadas</th>
-          <th class="col-situacao">Situação</th>
-          <th class="col-acao"><span class="sr-only">Ações</span></th>
+          <th class="col-motivo">Situação</th>
         </tr>
       </thead>
       <tbody>
@@ -55,26 +45,14 @@
                   {{ rotuloStatus(a.status) }}
                 </span>
                 @if (a.status === 'REJEITADO' && a.motivoRejeicao) {
-                  <div class="hint" data-testid="motivo">{{ a.motivoRejeicao }}</div>
+                  <div class="hint" data-testid="motivo">Motivo: {{ a.motivoRejeicao }}</div>
                 }
               </div>
-            </td>
-            <td data-label="" class="acoes">
-              @if (a.status === 'REJEITADO') {
-                <button
-                  type="button"
-                  class="btn small"
-                  data-testid="btn-corrigir"
-                  (click)="corrigir(a)"
-                >
-                  Corrigir
-                </button>
-              }
             </td>
           </tr>
         } @empty {
           <tr>
-            <td class="vazio" colspan="7" data-testid="lista-vazia">Nenhum apontamento.</td>
+            <td class="vazio" colspan="6" data-testid="lista-vazia">Nenhum apontamento.</td>
           </tr>
         }
       </tbody>

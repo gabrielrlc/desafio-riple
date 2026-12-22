@@ -66,9 +66,4 @@ export class ApontamentoService {
   criar(dados: NovoApontamento): Observable<Apontamento> {
     return this.http.post<Apontamento>('/api/apontamentos', dados);
   }
-
-  /** D10: corrige e reenvia o apontamento devolvido. */
-  corrigir(id: string, dados: NovoApontamento): Observable<Apontamento> {
-    return this.http.put<Apontamento>(`/api/apontamentos/${encodeURIComponent(id)}`, dados);
-  }
 }

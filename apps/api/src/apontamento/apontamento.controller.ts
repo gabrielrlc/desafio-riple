@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { Perfis } from '../acesso/perfis.decorator.js';
 import { UsuarioAtual } from '../acesso/usuario-atual.decorator.js';
 import type { UsuarioSessao } from '../acesso/usuario.js';
@@ -16,6 +16,7 @@ const pedido = (corpo: Record<string, unknown>): ApontamentoPedido => ({
   descricao: texto(corpo?.descricao),
 });
 
+/** P1: o profissional registra e consulta; depois de enviado, não altera nem exclui. */
 @Perfis('ATE')
 @Controller('apontamentos')
 export class ApontamentoController {
@@ -39,15 +40,5 @@ export class ApontamentoController {
     @Body() corpo: Record<string, unknown>,
   ) {
     return this.apontamentos.criar(usuario, pedido(corpo));
-  }
-
-  /** D10 */
-  @Put(':id')
-  corrigir(
-    @UsuarioAtual() usuario: UsuarioSessao,
-    @Param('id') id: string,
-    @Body() corpo: Record<string, unknown>,
-  ) {
-    return this.apontamentos.corrigir(usuario, id, pedido(corpo));
   }
 }

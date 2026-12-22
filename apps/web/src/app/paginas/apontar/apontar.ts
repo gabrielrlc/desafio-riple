@@ -1,10 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
 import {
-  Apontamento,
   ApontamentoService,
   NovoApontamento,
   OpcaoApontamento,
@@ -16,9 +13,6 @@ import { formatarMinutos } from '../../core/formato';
 export const ENTRADA_PADRAO = '08:00';
 export const SAIDA_PADRAO = '17:00';
 
-/** Aviso que a tela Meus apontamentos mostra ao chegar pelo reenvio (state da navegação). */
-export const AVISO_REENVIO: Aviso = { tipo: 'ok', texto: 'Apontamento corrigido e reenviado.' };
-
 @Component({
   selector: 'app-apontar',
   imports: [ReactiveFormsModule],
@@ -27,7 +21,6 @@ export const AVISO_REENVIO: Aviso = { tipo: 'ok', texto: 'Apontamento corrigido 
 })
 export class Apontar {
   private readonly api = inject(ApontamentoService);
-  private readonly router = inject(Router);
 
   protected readonly fmt = { formatarMinutos };
   /** AP-03: não se aponta em data futura. */
@@ -38,8 +31,6 @@ export class Apontar {
   protected readonly erroLista = signal<string | null>(null);
   protected readonly aviso = signal<Aviso | null>(null);
   protected readonly enviando = signal(false);
-  /** D10: apontamento devolvido em correção (rota `apontar?corrigir=<id>`). */
-  protected readonly editando = signal<Apontamento | null>(null);
 
   protected readonly form = new FormGroup({
     data: new FormControl(this.hoje, { nonNullable: true }),
@@ -73,10 +64,7 @@ export class Apontar {
     this.form.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.valores.set(this.form.getRawValue()));
-    // A mesma tela serve para registrar e para corrigir: reage à troca do ?corrigir.
-    inject(ActivatedRoute)
-      .queryParamMap.pipe(takeUntilDestroyed())
-      .subscribe((p) => this.abrir(p.get('corrigir')));
+    this.abrir();
   }
 
   protected enviar(): void {
@@ -89,17 +77,12 @@ export class Apontar {
       saida: v.saida,
       descricao: v.descricao.trim(),
     };
-    const ed = this.editando();
     this.enviando.set(true);
     this.aviso.set(null);
-    (ed ? this.api.corrigir(ed.id, dados) : this.api.criar(dados)).subscribe({
+    this.api.criar(dados).subscribe({
       next: () => {
         this.enviando.set(false);
-        if (ed) {
-          void this.router.navigate(['/meus'], { state: { aviso: AVISO_REENVIO } });
-          return;
-        }
-        this.preencher(null);
+        this.preencher();
         this.aviso.set({ tipo: 'ok', texto: 'Horas enviadas para validação.' });
         this.recarregarOpcoes();
       },
@@ -110,34 +93,12 @@ export class Apontar {
     });
   }
 
-  protected cancelar(): void {
-    void this.router.navigate(['/meus']);
-  }
-
-  private abrir(corrigirId: string | null): void {
+  private abrir(): void {
     this.carregando.set(true);
-    this.aviso.set(null);
-    forkJoin({
-      opcoes: this.api.opcoes(),
-      lista: corrigirId ? this.api.listar() : of(null),
-    }).subscribe({
-      next: ({ opcoes, lista }) => {
+    this.api.opcoes().subscribe({
+      next: (opcoes) => {
         this.opcoes.set(opcoes);
-        let ed: Apontamento | null = null;
-        if (corrigirId && lista) {
-          const achado = lista.find((a) => a.id === corrigirId);
-          if (!achado) {
-            this.aviso.set({ tipo: 'err', texto: 'Apontamento não encontrado.' });
-          } else if (achado.status !== 'REJEITADO') {
-            this.aviso.set({
-              tipo: 'err',
-              texto: 'Só o apontamento devolvido pela gestão pode ser corrigido.',
-            });
-          } else {
-            ed = achado;
-          }
-        }
-        this.preencher(ed);
+        this.preencher();
         this.erroLista.set(null);
         this.carregando.set(false);
       },
@@ -148,15 +109,14 @@ export class Apontar {
     });
   }
 
-  /** Campos do apontamento em correção ou os valores iniciais do protótipo. */
-  private preencher(ed: Apontamento | null): void {
-    this.editando.set(ed);
+  /** Valores iniciais do formulário, iguais aos do protótipo. */
+  private preencher(): void {
     this.form.reset({
-      data: ed?.data ?? this.hoje,
-      itemOsId: ed?.itemOsId ?? this.opcoes()[0]?.itemOsId ?? '',
-      entrada: ed?.entrada ?? ENTRADA_PADRAO,
-      saida: ed?.saida ?? SAIDA_PADRAO,
-      descricao: ed?.descricao ?? '',
+      data: this.hoje,
+      itemOsId: this.opcoes()[0]?.itemOsId ?? '',
+      entrada: ENTRADA_PADRAO,
+      saida: SAIDA_PADRAO,
+      descricao: '',
     });
   }
 

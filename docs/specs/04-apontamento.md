@@ -4,7 +4,7 @@
 
 ## Objetivo
 
-O profissional registra o dia trabalhado numa OS em que está alocado, vê na hora como as horas se dividem (regulares, banco e extra), envia para a validação e acompanha a situação. Se a gestão devolver, ele corrige e reenvia o mesmo apontamento.
+O profissional registra o dia trabalhado numa OS em que está alocado, vê na hora como as horas se dividem (regulares, banco e extra), envia para a validação e acompanha a situação. Depois de enviado, ele não altera nem exclui o apontamento: se errou, fala com a gestão, que ajusta (pedido P1 da sessão de 22/12; o ajuste pela gestão é o P5, no módulo de validação).
 
 ## Regras que entram
 
@@ -13,17 +13,17 @@ O profissional registra o dia trabalhado numa OS em que está alocado, vê na ho
 | AP-01 | Apontamento manual com data, OS e perfil, entrada, saída e descrição de pelo menos 10 caracteres (sem o caso "sem OS") | aba Regras de negócio |
 | AP-03 | Não se aponta em data futura | aba Regras de negócio |
 | AP-04 | A data está na vigência da OS, a OS está ativa e a pessoa está alocada no perfil | aba Regras de negócio |
-| AP-05 | Não se cria nem corrige apontamento em período fechado | aba Regras de negócio |
+| AP-05 | Não se cria apontamento em período fechado | aba Regras de negócio |
 | AP-08 | Acima de 6h corridas, desconta 1h de almoço; exatamente 6h não desconta | aba Regras de negócio |
 | AP-09 | Regulares até 8h; do excedente, até 2h vão para o banco e o resto é extra | aba Regras de negócio |
 | AP-10 | Percentual da extra vem do contrato, 150% se vazio; no envio, as horas são gravadas sem multiplicar | aba Regras de negócio |
 | AP-12 | Tudo em minutos inteiros; meio minuto exato arredonda para baixo | aba Regras de negócio |
-| SAL-01, SAL-03 | O envio consome o saldo do perfil da OS; devolvido não consome | aba Regras de negócio |
+| SAL-01, SAL-03 | O envio consome o saldo do perfil da OS; recusado não consome | aba Regras de negócio |
 
 ## Decisões que valem aqui
 
-- D9: limite de 12h trabalhadas por dia, somando os apontamentos da pessoa, e sem horários sobrepostos no mesmo dia (responde AP-06 e AP-07). Apontamento devolvido não conta.
-- D10: o profissional corrige e reenvia o mesmo apontamento devolvido.
+- D9: limite de 12h trabalhadas por dia, somando os apontamentos da pessoa, e sem horários sobrepostos no mesmo dia (responde AP-06 e AP-07). Apontamento recusado não conta.
+- P1 (sessão de 22/12, substitui a D10): o profissional não altera nem exclui o apontamento depois de enviado. Não há correção nem reenvio pelo profissional; o recusado é final.
 - D18: sem saldo, o apontamento é bloqueado com "saldo insuficiente" (sem divisão automática).
 - D24 e D26: o envio grava as horas reais e a divisão sugerida; a previsão que consome o saldo (regulares + banco + extra x percentual) é calculada na hora; a multiplicação gravada só acontece na validação (módulo 5).
 
@@ -31,7 +31,7 @@ O profissional registra o dia trabalhado numa OS em que está alocado, vê na ho
 
 - Registro em tempo real, "iniciar e finalizar" (AP-02), D8.
 - Apontamento sem OS (AP-13) e divisão automática (AP-14), D15 e D18.
-- Edição pelo gestor e transferência para outra OS (AP-15): entra só a correção pelo profissional (D10).
+- Edição pelo gestor (P5): fica para o módulo de validação. Transferência para outra OS (AP-15): fora.
 - Excluir apontamento: o protótipo não tem.
 - A segunda metade da AP-03 (se a data é hoje, a saída não passa da hora atual): o protótipo v4 só bloqueia a data futura. Fica como está no protótipo.
 
@@ -63,7 +63,6 @@ Todas as rotas exigem o perfil Profissional e tratam só os apontamentos da pró
 | `GET /api/apontamentos/opcoes` | | perfis em que a pessoa está alocada, em OS ativas, com o saldo e o percentual da extra |
 | `GET /api/apontamentos` | | apontamentos da pessoa, do mais recente para o mais antigo |
 | `POST /api/apontamentos` | `{ itemOsId, data, entrada, saida, descricao }` | `201` apontamento |
-| `PUT /api/apontamentos/:id` | o mesmo corpo | `200` apontamento corrigido e reenviado; só o devolvido (D10) |
 
 `data` no formato `AAAA-MM-DD`; `entrada` e `saida` no formato `HH:MM`. Erro de regra responde `400` com a mensagem; apontamento de outra pessoa ou inexistente, `404`.
 
@@ -99,25 +98,23 @@ Todas as rotas exigem o perfil Profissional e tratam só os apontamentos da pró
 
 - Horário que cruza outro apontamento da pessoa no mesmo dia: recusado. Encostar (um termina às 12h, o outro começa às 12h) é permitido.
 - Soma do dia acima de 12h trabalhadas: recusada. Exatamente 12h é permitido.
-- Apontamento devolvido não conta para as duas regras.
+- Apontamento recusado não conta para as duas regras.
 
 ### D18 e SAL-01: saldo
 
 - Previsão maior que o saldo do perfil: recusada, com o quanto consumiria e o saldo.
 - Previsão igual ao saldo: aceita.
-- Na correção, o próprio apontamento devolvido não consome, então não entra na conta do saldo.
 
-### D10: correção
+### P1: sem alteração depois do envio
 
-- Só o apontamento devolvido pode ser corrigido; corrigir um enviado ou validado é recusado.
-- Ao reenviar, a situação volta para "Aguardando validação" e o motivo da devolução é apagado.
+- P1: a API não tem rota para alterar nem excluir apontamento (`PUT` e `DELETE` respondem 404).
 
 ## Telas
 
 Seguem o protótipo v4:
 
-- **Registrar horas:** data, OS e perfil, entrada, saída e atividades; o quadro com intervalo, trabalhadas, regulares, banco, extras e o percentual do contrato muda enquanto a pessoa digita; o botão "Enviar" (ou "Reenviar" e "Cancelar" na correção, com o motivo da devolução no topo); embaixo, a tabela "Saldo disponível". Sem alocação em OS ativa, mostra "Você ainda não está alocado em nenhuma ordem de serviço ativa."
-- **Meus apontamentos:** data, OS, horário, trabalhadas, faturadas (só depois da validação), situação ("Aguardando validação", "Validado", "Devolvido" com o motivo) e o botão "Corrigir" no devolvido.
+- **Registrar horas:** data, OS e perfil, entrada, saída e atividades; o quadro com intervalo, trabalhadas, regulares, banco, extras e o percentual do contrato muda enquanto a pessoa digita; o botão "Enviar"; o subtítulo avisa que, depois de enviadas, só a gestão pode ajustar as horas; embaixo, a tabela "Saldo disponível". Sem alocação em OS ativa, mostra "Você ainda não está alocado em nenhuma ordem de serviço ativa."
+- **Meus apontamentos:** data, OS, horário, trabalhadas, faturadas (só depois da validação), situação ("Aguardando validação", "Validado", "Recusado" com "Motivo: ..."), sem botões; o subtítulo orienta a falar com a gestão para corrigir.
 
 O quadro de cálculo da tela usa a mesma conta da API só para mostrar; quem decide é a API, que recalcula ao gravar.
 

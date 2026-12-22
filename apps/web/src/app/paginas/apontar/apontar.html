@@ -10,8 +10,7 @@
   </div>
 }
 
-@let ed = editando();
-<h2>{{ ed ? 'Corrigir apontamento' : 'Registrar horas' }}</h2>
+<h2>Registrar horas</h2>
 
 @if (erroLista(); as mensagem) {
   <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
@@ -27,17 +26,12 @@
   }
 } @else {
   <p class="sub" data-testid="subtitulo">
-    @if (ed) {
-      Devolvido pela gestão: <b data-testid="motivo">{{ ed.motivoRejeicao }}</b>
-    } @else {
-      Registre o dia trabalhado. As horas seguem para validação da gestão.
-    }
+    Registre o dia trabalhado. As horas seguem para validação da gestão e, depois de enviadas, só a
+    gestão pode ajustá-las.
   </p>
 
   <section class="card" aria-labelledby="titulo-apontar">
-    <h3 id="titulo-apontar" class="sr-only">
-      {{ ed ? 'Corrigir apontamento' : 'Novo apontamento' }}
-    </h3>
+    <h3 id="titulo-apontar" class="sr-only">Novo apontamento</h3>
     <form [formGroup]="form" (ngSubmit)="enviar()" novalidate data-testid="form-apontar">
       <div class="row">
         <div class="field">
@@ -104,14 +98,9 @@
           @if (enviando()) {
             Enviando...
           } @else {
-            {{ ed ? 'Reenviar' : 'Enviar' }}
+            Enviar
           }
         </button>
-        @if (ed) {
-          <button type="button" class="btn sec" data-testid="btn-cancelar" (click)="cancelar()">
-            Cancelar
-          </button>
-        }
       </div>
     </form>
   </section>

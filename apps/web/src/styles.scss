@@ -360,6 +360,11 @@ th.col-acao {
   width: 100px;
 }
 
+/* Situação com o motivo da recusa: ocupa o espaço que sobra. */
+th.col-motivo {
+  width: 34%;
+}
+
 td.acoes {
   text-align: right;
 }

@@ -1,6 +1,5 @@
 import {
   formatarMinutos,
-  podeCorrigir,
   verificarApontamento,
   type ContextoApontamento,
 } from './apontamento.js';
@@ -171,14 +170,6 @@ describe('verificarApontamento', () => {
         }),
       ),
     ).toMatch(/pode consumir 14h e o saldo disponível é 13h59/);
-  });
-});
-
-describe('D10 correção', () => {
-  it('D10: só o apontamento devolvido pode ser corrigido', () => {
-    expect(podeCorrigir('REJEITADO')).toBe(true);
-    expect(podeCorrigir('ENVIADO')).toBe(false);
-    expect(podeCorrigir('VALIDADO')).toBe(false);
   });
 });
 

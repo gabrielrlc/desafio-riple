@@ -1,14 +1,10 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import type { UsuarioSessao } from '../acesso/usuario.js';
 import { percentualEfetivo } from '../cadastros/regras/contrato.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { saldoDoItem } from '../os/regras/saldo.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { podeCorrigir, verificarApontamento } from './regras/apontamento.js';
+import { verificarApontamento } from './regras/apontamento.js';
 import { calcularMinutos, paraMinutos } from './regras/calculo.js';
 
 export interface ApontamentoPedido {
@@ -115,34 +111,10 @@ export class ApontamentoService {
   }
 
   async criar(usuario: UsuarioSessao, pedido: ApontamentoPedido) {
-    return this.gravar(usuario, pedido, null);
+    return this.gravar(usuario, pedido);
   }
 
-  /** D10: o profissional corrige e reenvia o próprio apontamento devolvido. */
-  async corrigir(
-    usuario: UsuarioSessao,
-    id: string,
-    pedido: ApontamentoPedido,
-  ) {
-    const atual = await this.prisma.apontamento
-      .findUnique({ where: { id } })
-      .catch(nenhum);
-    if (!atual || atual.pessoaId !== usuario.id) {
-      throw new NotFoundException('Apontamento não encontrado.');
-    }
-    if (!podeCorrigir(atual.status)) {
-      throw new BadRequestException(
-        'Só o apontamento devolvido pela gestão pode ser corrigido.',
-      );
-    }
-    return this.gravar(usuario, pedido, id);
-  }
-
-  private async gravar(
-    usuario: UsuarioSessao,
-    pedido: ApontamentoPedido,
-    corrigindoId: string | null,
-  ) {
+  private async gravar(usuario: UsuarioSessao, pedido: ApontamentoPedido) {
     const entradaMinuto = paraMinutos(pedido.entrada);
     const saidaMinuto = paraMinutos(pedido.saida);
     if (
@@ -197,7 +169,6 @@ export class ApontamentoService {
             pessoaId: usuario.id,
             data,
             status: { not: 'REJEITADO' },
-            ...(corrigindoId ? { id: { not: corrigindoId } } : {}),
           },
           select: {
             entradaMinuto: true,
@@ -206,10 +177,7 @@ export class ApontamentoService {
           },
         }),
         tx.apontamento.findMany({
-          where: {
-            itemOsId: item.id,
-            ...(corrigindoId ? { id: { not: corrigindoId } } : {}),
-          },
+          where: { itemOsId: item.id },
           select: CONSUMO,
         }),
       ]);
@@ -250,22 +218,11 @@ export class ApontamentoService {
         minutosBanco: calculo.banco,
         minutosExtra: calculo.extra,
         status: 'ENVIADO' as const,
-        motivoRejeicao: null,
-        percentualExtra: null,
-        minutosFaturaveis: null,
-        avaliadoPorId: null,
-        avaliadoEm: null,
       };
-      return corrigindoId
-        ? tx.apontamento.update({
-            where: { id: corrigindoId },
-            data: dados,
-            include: INCLUIR,
-          })
-        : tx.apontamento.create({
-            data: { ...dados, pessoaId: usuario.id },
-            include: INCLUIR,
-          });
+      return tx.apontamento.create({
+        data: { ...dados, pessoaId: usuario.id },
+        include: INCLUIR,
+      });
     });
     return paraResposta(salvo);
   }

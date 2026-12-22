@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Apontamento, OpcaoApontamento } from '../../core/api/apontamento.service';
 import { hojeEmSaoPaulo } from '../../core/apontamento/calculo';
@@ -51,11 +51,6 @@ function apontamento(id: string, extra: Partial<Apontamento> = {}): Apontamento 
   };
 }
 
-const DEVOLVIDO = apontamento('a1', {
-  status: 'REJEITADO',
-  motivoRejeicao: 'Horário não confere com a catraca.',
-});
-
 describe('Registrar horas', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
@@ -81,10 +76,9 @@ describe('Registrar horas', () => {
   const estavel = () => harness.fixture.whenStable();
   const texto = (seletor: string) => el().querySelector(seletor)?.textContent?.trim();
 
-  async function abrir(url = '/apontar', opcoes = OPCOES, lista?: Apontamento[]) {
+  async function abrir(url = '/apontar', opcoes = OPCOES) {
     await harness.navigateByUrl(url);
     http.expectOne('/api/apontamentos/opcoes').flush(opcoes);
-    if (lista) http.expectOne('/api/apontamentos').flush(lista);
     await estavel();
   }
 
@@ -116,8 +110,8 @@ describe('Registrar horas', () => {
   it('abre com hoje, a primeira OS, 08:00 às 17:00 e o quadro calculado', async () => {
     await abrir();
     expect(texto('h2')).toBe('Registrar horas');
-    expect(texto('[data-testid="subtitulo"]')).toBe(
-      'Registre o dia trabalhado. As horas seguem para validação da gestão.',
+    expect(texto('[data-testid="subtitulo"]')?.replace(/\s+/g, ' ')).toBe(
+      'Registre o dia trabalhado. As horas seguem para validação da gestão e, depois de enviadas, só a gestão pode ajustá-las.',
     );
     const data = el().querySelector<HTMLInputElement>('#apt-data')!;
     expect(data.type).toBe('date');
@@ -229,80 +223,11 @@ describe('Registrar horas', () => {
     expect(el().querySelector('[data-testid="tabela-saldo"]')).toBeNull();
   });
 
-  it('D10: corrige o devolvido com PUT, mostra o motivo e volta para Meus apontamentos com aviso', async () => {
-    await abrir('/apontar?corrigir=a1', OPCOES, [apontamento('a2'), DEVOLVIDO]);
-    expect(texto('h2')).toBe('Corrigir apontamento');
-    expect(texto('[data-testid="subtitulo"]')?.replace(/\s+/g, ' ')).toBe(
-      'Devolvido pela gestão: Horário não confere com a catraca.',
-    );
-    expect(el().querySelector('[data-testid="subtitulo"] b')?.textContent).toBe(
-      'Horário não confere com a catraca.',
-    );
-    expect(el().querySelector<HTMLInputElement>('#apt-data')!.value).toBe('2026-12-10');
-    expect(el().querySelector<HTMLSelectElement>('#apt-os')!.value).toBe('io2');
-    expect(el().querySelector<HTMLInputElement>('#apt-entrada')!.value).toBe('09:00');
-    expect(el().querySelector<HTMLInputElement>('#apt-saida')!.value).toBe('18:30');
-    expect(el().querySelector<HTMLTextAreaElement>('#apt-descricao')!.value).toBe(
-      'Ajustes no relatório mensal',
-    );
-    expect(quadro()).toEqual(['1h', '8h30', '8h', '0h30', '0h', '120%']);
-    expect(texto('[data-testid="btn-enviar"]')).toBe('Reenviar');
-    expect(texto('[data-testid="btn-cancelar"]')).toBe('Cancelar');
-
-    await digitar('#apt-saida', '18:00');
-    await enviar();
-    const req = http.expectOne('/api/apontamentos/a1');
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({
-      itemOsId: 'io2',
-      data: '2026-12-10',
-      entrada: '09:00',
-      saida: '18:00',
-      descricao: 'Ajustes no relatório mensal',
-    });
-    req.flush(apontamento('a1', { saida: '18:00' }));
-    await estavel();
-
-    expect(TestBed.inject(Router).url).toBe('/meus');
-    http.expectOne('/api/apontamentos').flush([apontamento('a1', { saida: '18:00' })]);
-    await estavel();
-    const aviso = el().querySelector('[data-testid="aviso-meus"]')!;
-    expect(aviso.textContent?.trim()).toBe('Apontamento corrigido e reenviado.');
-    expect(aviso.classList).toContain('ok');
-  });
-
-  it('D10: erro no reenvio fica na tela de correção', async () => {
-    await abrir('/apontar?corrigir=a1', OPCOES, [DEVOLVIDO]);
-    await enviar();
-    http
-      .expectOne('/api/apontamentos/a1')
-      .flush(
-        { message: 'Esta data pertence a um período já fechado.' },
-        { status: 400, statusText: 'Bad Request' },
-      );
-    await estavel();
-    expect(TestBed.inject(Router).url).toBe('/apontar?corrigir=a1');
-    expect(texto('[data-testid="aviso-apontar"]')).toBe(
-      'Esta data pertence a um período já fechado.',
-    );
-  });
-
-  it('Cancelar volta para Meus apontamentos sem gravar', async () => {
-    await abrir('/apontar?corrigir=a1', OPCOES, [DEVOLVIDO]);
-    (el().querySelector('[data-testid="btn-cancelar"]') as HTMLElement).click();
-    await estavel();
-    expect(TestBed.inject(Router).url).toBe('/meus');
-    http.expectOne('/api/apontamentos').flush([]);
-    await estavel();
-    expect(el().querySelector('[data-testid="aviso-meus"]')).toBeNull();
-  });
-
-  it('corrigir um apontamento que não está devolvido abre o registro normal com o aviso', async () => {
-    await abrir('/apontar?corrigir=a2', OPCOES, [apontamento('a2'), DEVOLVIDO]);
+  it('P1: o registro não tem modo de correção', async () => {
+    await abrir('/apontar?corrigir=a1');
     expect(texto('h2')).toBe('Registrar horas');
-    expect(texto('[data-testid="aviso-apontar"]')).toBe(
-      'Só o apontamento devolvido pela gestão pode ser corrigido.',
-    );
+    expect(texto('[data-testid="btn-enviar"]')).toBe('Enviar');
+    expect(el().querySelector('[data-testid="btn-cancelar"]')).toBeNull();
     expect(el().querySelector<HTMLTextAreaElement>('#apt-descricao')!.value).toBe('');
   });
 });

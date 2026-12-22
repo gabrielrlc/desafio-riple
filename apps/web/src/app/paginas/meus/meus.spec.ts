@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Apontamento } from '../../core/api/apontamento.service';
 import { Meus } from './meus';
@@ -94,8 +94,8 @@ describe('Meus apontamentos', () => {
   it('lista com data, OS, horário, trabalhadas, faturadas e situação', async () => {
     await abrir();
     expect(el().querySelector('h2')?.textContent).toBe('Meus apontamentos');
-    expect(el().querySelector('.sub')?.textContent).toBe(
-      'Acompanhe a situação das horas que você registrou.',
+    expect(el().querySelector('.sub')?.textContent?.trim().replace(/\s+/g, ' ')).toBe(
+      'Acompanhe a situação das horas que você registrou. Para corrigir um registro, fale com a gestão da ordem de serviço.',
     );
     expect(celulas('a3')).toEqual([
       '12/12/2026',
@@ -104,7 +104,6 @@ describe('Meus apontamentos', () => {
       '8h',
       '—',
       'Aguardando validação',
-      '',
     ]);
     expect(celulas('a2')).toEqual([
       '11/12/2026',
@@ -113,7 +112,6 @@ describe('Meus apontamentos', () => {
       '12h',
       '13h',
       'Validado',
-      '',
     ]);
     expect(celulas('a1')).toEqual([
       '10/12/2026',
@@ -121,15 +119,14 @@ describe('Meus apontamentos', () => {
       '09:00 às 18:30',
       '8h30',
       '—',
-      'Devolvido Horário não confere com a catraca.',
-      'Corrigir',
+      'Recusado Motivo: Horário não confere com a catraca.',
     ]);
     expect(
       [...linha('a1').querySelectorAll('td')].map((td) => td.getAttribute('data-label')),
-    ).toEqual(['Data', 'Ordem de serviço', 'Horário', 'Trabalhadas', 'Faturadas', 'Situação', '']);
+    ).toEqual(['Data', 'Ordem de serviço', 'Horário', 'Trabalhadas', 'Faturadas', 'Situação']);
   });
 
-  it('badges por situação, "—" em cinza até validar e o motivo só no devolvido', async () => {
+  it('badges por situação, "—" em cinza até validar e o motivo só no recusado', async () => {
     await abrir();
     const badge = (id: string) => linha(id).querySelector('[data-testid="situacao"]')!.classList;
     expect(badge('a3')).toContain('info');
@@ -141,14 +138,12 @@ describe('Meus apontamentos', () => {
     expect(linha('a3').querySelector('[data-testid="motivo"]')).toBeNull();
   });
 
-  it('Corrigir só no devolvido e leva para a correção', async () => {
+  it('P1: o profissional só acompanha, sem corrigir nem excluir', async () => {
     await abrir();
-    expect(el().querySelectorAll('[data-testid="btn-corrigir"]').length).toBe(1);
-    const botao = linha('a1').querySelector<HTMLButtonElement>('[data-testid="btn-corrigir"]')!;
-    expect(botao.tagName).toBe('BUTTON');
-    botao.click();
-    await harness.fixture.whenStable();
-    expect(TestBed.inject(Router).url).toBe('/apontar?corrigir=a1');
+    expect(el().querySelectorAll('button').length).toBe(0);
+    expect(el().querySelector('.sub')?.textContent?.trim().replace(/\s+/g, ' ')).toBe(
+      'Acompanhe a situação das horas que você registrou. Para corrigir um registro, fale com a gestão da ordem de serviço.',
+    );
   });
 
   it('mostra a lista vazia', async () => {
@@ -156,7 +151,6 @@ describe('Meus apontamentos', () => {
     expect(el().querySelector('[data-testid="lista-vazia"]')?.textContent?.trim()).toBe(
       'Nenhum apontamento.',
     );
-    expect(el().querySelector('[data-testid="aviso-meus"]')).toBeNull();
   });
 
   it('mostra o erro quando a lista não carrega', async () => {
