@@ -66,16 +66,18 @@
       </div>
       <div class="field">
         <label for="pes-senha">Senha inicial</label>
-        <input
-          id="pes-senha"
-          type="password"
-          formControlName="senha"
-          required
-          minlength="6"
-          autocomplete="new-password"
-          aria-describedby="pes-senha-dica"
-        />
-        <span id="pes-senha-dica" class="hint">Pelo menos 6 caracteres.</span>
+        <div class="com-dica">
+          <input
+            id="pes-senha"
+            type="password"
+            formControlName="senha"
+            required
+            minlength="6"
+            autocomplete="new-password"
+            aria-describedby="pes-senha-dica"
+          />
+          <span id="pes-senha-dica" class="hint">Pelo menos 6 caracteres.</span>
+        </div>
       </div>
     </div>
 

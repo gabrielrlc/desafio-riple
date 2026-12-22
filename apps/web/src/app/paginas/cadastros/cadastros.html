@@ -159,17 +159,19 @@
       </div>
       <div class="field">
         <label for="contr-perc">Hora extra (%)</label>
-        <input
-          id="contr-perc"
-          class="curto"
-          type="number"
-          formControlName="percentualHoraExtra"
-          min="100"
-          step="1"
-          [placeholder]="percentualPadrao"
-          aria-describedby="contr-perc-dica"
-        />
-        <span id="contr-perc-dica" class="hint">Vazio vale {{ percentualPadrao }}%.</span>
+        <div class="com-dica">
+          <input
+            id="contr-perc"
+            class="curto"
+            type="number"
+            formControlName="percentualHoraExtra"
+            min="100"
+            step="1"
+            [placeholder]="percentualPadrao"
+            aria-describedby="contr-perc-dica"
+          />
+          <span id="contr-perc-dica" class="hint">Vazio vale {{ percentualPadrao }}%.</span>
+        </div>
       </div>
     </div>
 

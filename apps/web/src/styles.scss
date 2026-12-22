@@ -153,6 +153,24 @@ textarea {
   color: var(--muted);
 }
 
+/* Mesma altura para texto, número, data e lista: campos de uma linha ficam alinhados. */
+input:not([type='checkbox']):not([type='radio']),
+select {
+  box-sizing: border-box;
+  height: 36px;
+}
+
+/* Campo com dica ao lado, para não desalinhar a linha do formulário. */
+.com-dica {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .hint {
+    white-space: nowrap;
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
