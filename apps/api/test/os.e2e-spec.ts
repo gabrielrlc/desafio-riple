@@ -29,6 +29,9 @@ describe('Ordem de serviço (e2e)', () => {
 
   async function limpar() {
     const os = { numero: { startsWith: PREFIXO } };
+    await prisma.apontamento.deleteMany({
+      where: { itemOs: { ordemServico: os } },
+    });
     await prisma.alocacao.deleteMany({
       where: { itemOs: { ordemServico: os } },
     });
@@ -267,6 +270,56 @@ describe('Ordem de serviço (e2e)', () => {
       .send({ pessoaId: ids.pedro })
       .expect(409);
     expect(rep.body.message).toBe('Profissional já alocado neste perfil.');
+  });
+
+  it('P4: não desaloca com apontamento pendente; validado ou recusado não impedem', async () => {
+    const rota = `/api/os/${ids.os}/itens/${ids.itemOs}/alocacoes/${ids.paula}`;
+    const apontamento = await prisma.apontamento.create({
+      data: {
+        pessoaId: ids.paula,
+        itemOsId: ids.itemOs,
+        data: new Date('2026-06-01T00:00:00Z'),
+        entradaMinuto: 480,
+        saidaMinuto: 1020,
+        descricao: 'Atividade de teste da desalocação',
+        minutosAlmoco: 60,
+        minutosTrabalhados: 480,
+        minutosRegulares: 480,
+        minutosBanco: 0,
+        minutosExtra: 0,
+      },
+    });
+    const bloqueado = await como('gestor', http().delete(rota)).expect(400);
+    expect(bloqueado.body.message).toBe(
+      'Pessoa paula tem 1 apontamento(s) aguardando validação nesta OS. Valide ou recuse antes de desalocar.',
+    );
+    await prisma.apontamento.update({
+      where: { id: apontamento.id },
+      data: { status: 'REJEITADO', motivoRejeicao: 'Teste de recusa' },
+    });
+    const ok = await como('gestor', http().delete(rota)).expect(200);
+    const alocados = ok.body.itens[0].alocados.map((a: { id: string }) => a.id);
+    expect(alocados).not.toContain(ids.paula);
+    expect(
+      await prisma.apontamento.count({ where: { id: apontamento.id } }),
+    ).toBe(1);
+    await como('gestor', http().delete(rota)).expect(404);
+    // Volta a alocação para os testes seguintes.
+    await como(
+      'gestor',
+      http().post(`/api/os/${ids.os}/itens/${ids.itemOs}/alocacoes`),
+    )
+      .send({ pessoaId: ids.paula })
+      .expect(201);
+  });
+
+  it('P4: profissional não desaloca: 403', async () => {
+    await como(
+      'paula',
+      http().delete(
+        `/api/os/${ids.os}/itens/${ids.itemOs}/alocacoes/${ids.pedro}`,
+      ),
+    ).expect(403);
   });
 
   it('D15: suspende, reativa, encerra e não volta', async () => {

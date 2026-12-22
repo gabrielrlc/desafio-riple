@@ -69,6 +69,13 @@ export class OsService {
     return this.http.patch<OrdemServico>(`/api/os/${encodeURIComponent(osId)}/status`, { status });
   }
 
+  /** P4: tira o profissional do perfil da OS. */
+  desalocar(osId: string, itemId: string, pessoaId: string): Observable<OrdemServico> {
+    return this.http.delete<OrdemServico>(
+      `/api/os/${encodeURIComponent(osId)}/itens/${encodeURIComponent(itemId)}/alocacoes/${encodeURIComponent(pessoaId)}`,
+    );
+  }
+
   alocar(osId: string, itemId: string, pessoaId: string): Observable<OrdemServico> {
     return this.http.post<OrdemServico>(
       `/api/os/${encodeURIComponent(osId)}/itens/${encodeURIComponent(itemId)}/alocacoes`,

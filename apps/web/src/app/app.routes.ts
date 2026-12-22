@@ -14,7 +14,8 @@ import { Pessoas } from './paginas/pessoas/pessoas';
 
 /** Telas já prontas; as demais rotas do menu ainda abrem "Em construção". */
 const TELAS: Readonly<Record<string, Type<unknown>>> = {
-  cadastros: Cadastros,
+  fornecedores: Cadastros,
+  contratos: Cadastros,
   pessoas: Pessoas,
   os: Os,
   apontar: Apontar,
@@ -25,7 +26,8 @@ const telasDoMenu: Routes = itensComPerfis().map((item) => ({
   path: item.rota,
   component: TELAS[item.rota] ?? EmConstrucao,
   title: `${item.titulo} - Riple`,
-  data: { titulo: item.titulo },
+  // `tela` chega como input da página (P2: a mesma página serve Fornecedores e Contratos).
+  data: { titulo: item.titulo, tela: item.rota },
   canActivate: [perfilGuard(...item.perfis)],
 }));
 

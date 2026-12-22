@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import {
@@ -28,6 +28,9 @@ function novoItem() {
 })
 export class Cadastros {
   private readonly api = inject(CadastrosService);
+
+  /** P2: a rota escolhe a tela (Fornecedores ou Contratos). */
+  readonly tela = input<'fornecedores' | 'contratos'>('fornecedores');
 
   protected readonly fmt = { formatarCnpj, formatarData, formatarMinutos, formatarReais };
   protected readonly percentualPadrao = PERCENTUAL_PADRAO;
@@ -66,6 +69,10 @@ export class Cadastros {
 
   constructor() {
     this.carregar();
+  }
+
+  protected contratosDo(f: Fornecedor): number {
+    return this.contratos().filter((c) => c.fornecedor.id === f.id).length;
   }
 
   protected fornecedoresAtivos(): Fornecedor[] {

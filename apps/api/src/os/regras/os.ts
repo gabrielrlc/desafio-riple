@@ -116,6 +116,22 @@ export function podeAlocarNoStatus(status: StatusOs): boolean {
   return status !== 'ENCERRADA';
 }
 
+/**
+ * P4 (sessão de 22/12): o profissional sai do perfil da OS, a não ser que tenha
+ * apontamento aguardando validação nele. Validado e recusado não impedem.
+ */
+export function motivoParaNaoDesalocar(
+  status: StatusOs,
+  pendentes: number,
+  nome: string,
+): string | null {
+  if (status === 'ENCERRADA') return 'OS encerrada fica só para leitura.';
+  if (pendentes > 0) {
+    return `${nome} tem ${pendentes} apontamento(s) aguardando validação nesta OS. Valide ou recuse antes de desalocar.`;
+  }
+  return null;
+}
+
 /** D15, com as transições assumidas na spec 03. */
 export function podeMudarStatus(de: StatusOs, para: StatusOs): boolean {
   return TRANSICOES[de]?.includes(para) ?? false;
