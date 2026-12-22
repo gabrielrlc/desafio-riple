@@ -42,7 +42,7 @@
                   } @else {
                     <span class="muted" data-testid="alocados">Nenhum profissional</span>
                   }
-                  @if (podeGerenciar()) {
+                  @if (podeGerenciar() && o.status !== 'ENCERRADA') {
                     @let opcoes = elegiveisItem(o, i);
                     @if (opcoes.length) {
                       <div class="alocar">

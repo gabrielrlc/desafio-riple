@@ -111,6 +111,11 @@ const TRANSICOES: Record<StatusOs, StatusOs[]> = {
   ENCERRADA: [],
 };
 
+/** D39: OS encerrada fica só para leitura; suspensa ainda pode voltar. */
+export function podeAlocarNoStatus(status: StatusOs): boolean {
+  return status !== 'ENCERRADA';
+}
+
 /** D15, com as transições assumidas na spec 03. */
 export function podeMudarStatus(de: StatusOs, para: StatusOs): boolean {
   return TRANSICOES[de]?.includes(para) ?? false;

@@ -286,6 +286,16 @@ describe('Ordem de serviço (e2e)', () => {
     expect(res.body.message).toContain('Mudança de status não permitida');
   });
 
+  it('D39: OS encerrada não recebe alocação', async () => {
+    const res = await como(
+      'gestor',
+      http().post(`/api/os/${ids.os}/itens/${ids.itemOs}/alocacoes`),
+    )
+      .send({ pessoaId: ids.pedro })
+      .expect(400);
+    expect(res.body.message).toContain('OS encerrada não recebe alocação.');
+  });
+
   it('AC-05 e AC-06: cada um vê só o que deve', async () => {
     const doGestor = await como('gestor', http().get('/api/os')).expect(200);
     expect(doGestor.body.map((o: { id: string }) => o.id)).toContain(ids.os);
