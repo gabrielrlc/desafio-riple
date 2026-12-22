@@ -28,7 +28,7 @@ O gestor abre a OS sobre um contrato: escolhe quanto de cada perfil profissional
 
 ## Simplificação assumida (nova)
 
-- **Transições de status** (OS-05 está em dúvida no Riple): ativa e suspensa trocam entre si; ativa ou suspensa podem ser encerradas; encerrada não volta. Só a OS ativa recebe apontamento (AP-04, módulo 4).
+- **Transições de status** (OS-05 está em dúvida no Riple): ativa e suspensa trocam entre si; ativa ou suspensa podem ser encerradas; encerrada não volta. Só a OS ativa recebe apontamento (AP-04, módulo 4). OS encerrada fica só para leitura e não recebe alocação; a suspensa ainda recebe, porque pode voltar (D39).
 
 ## Diferenças em relação ao protótipo v4
 

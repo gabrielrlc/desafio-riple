@@ -11,6 +11,7 @@ import { deCentavos, paraCentavos } from '../cadastros/regras/dinheiro.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
+  podeAlocarNoStatus,
   podeMudarStatus,
   unidadeNaArvore,
   validarAlocacao,
@@ -203,6 +204,9 @@ export class OsService {
   ) {
     const os = await this.buscar(osId);
     await this.exigirGestao(usuario, os.unidadeId);
+    if (!podeAlocarNoStatus(os.status)) {
+      throw new BadRequestException('OS encerrada não recebe alocação.');
+    }
     if (!os.itens.some((i) => i.id === itemId)) {
       throw new NotFoundException('Perfil não encontrado nesta OS.');
     }

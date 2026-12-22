@@ -1,4 +1,5 @@
 import {
+  podeAlocarNoStatus,
   podeMudarStatus,
   unidadeNaArvore,
   validarAlocacao,
@@ -186,6 +187,13 @@ describe('D15 status da OS', () => {
   });
   it('D15: mudar para o mesmo status não é transição', () => {
     expect(podeMudarStatus('ATIVA', 'ATIVA')).toBe(false);
+  });
+  it('D39: OS ativa e suspensa recebem alocação', () => {
+    expect(podeAlocarNoStatus('ATIVA')).toBe(true);
+    expect(podeAlocarNoStatus('SUSPENSA')).toBe(true);
+  });
+  it('D39: OS encerrada não recebe alocação', () => {
+    expect(podeAlocarNoStatus('ENCERRADA')).toBe(false);
   });
 });
 

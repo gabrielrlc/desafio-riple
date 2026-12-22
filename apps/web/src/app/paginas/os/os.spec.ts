@@ -336,6 +336,15 @@ describe('Ordens de serviço', () => {
     expect(botoes(cartao(el, '0002'))).toEqual([]);
   });
 
+  it('D39: OS suspensa ainda recebe alocação; encerrada não mostra o Alocar', async () => {
+    const { el } = await abrir();
+    expect(
+      cartao(el, '0002').querySelectorAll('[data-testid="btn-alocar"]').length,
+    ).toBeGreaterThan(0);
+    expect(cartao(el, '0003').querySelectorAll('[data-testid="btn-alocar"]').length).toBe(0);
+    expect(cartao(el, '0003').querySelectorAll('select').length).toBe(0);
+  });
+
   it('alocar lista só os elegíveis e chama a rota de alocação do item', async () => {
     const { fixture, el } = await abrir();
     const c = cartao(el, '0001');
