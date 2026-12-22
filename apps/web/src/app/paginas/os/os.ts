@@ -85,6 +85,8 @@ export class Os {
 
   protected readonly ordens = signal<OrdemServico[]>([]);
   protected readonly contratos = signal<Contrato[]>([]);
+  /** P3: o administrador vê as OS de todas as unidades. */
+  protected readonly ehAdmin = computed(() => this.sessao.perfis().includes('ADMIN'));
   protected readonly unidades = signal<Unidade[]>([]);
   protected readonly pessoas = signal<Pessoa[]>([]);
   protected readonly contratosAtivos = computed(() => this.contratos().filter((c) => c.ativo));
@@ -134,10 +136,6 @@ export class Os {
     return ACOES_STATUS[s];
   }
 
-  protected nomesAlocados(i: ItemOs): string {
-    return i.alocados.map((a) => a.nome).join(', ');
-  }
-
   protected percentual(i: ItemOs): number {
     if (i.quantidadeMinutos <= 0) return 0;
     return Math.min(100, Math.round((i.consumidoMinutos / i.quantidadeMinutos) * 100));
@@ -174,6 +172,17 @@ export class Os {
       o.id,
       this.api.mudarStatus(o.id, acao.para),
       (nova) => `${nova.numero}: ${ROTULO_STATUS[nova.status].toLowerCase()}.`,
+    );
+  }
+
+  /** P4: a API recusa se houver apontamento aguardando validação. */
+  protected desalocar(o: OrdemServico, i: ItemOs, a: { id: string; nome: string }): void {
+    if (this.ocupada()) return;
+    this.executar(
+      o.id,
+      this.api.desalocar(o.id, i.id, a.id),
+      () =>
+        `${a.nome} removido de ${o.numero} (${i.descricao}). As horas já registradas continuam no histórico e no faturamento.`,
     );
   }
 

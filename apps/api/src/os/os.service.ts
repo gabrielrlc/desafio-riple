@@ -13,6 +13,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import {
   podeAlocarNoStatus,
   podeMudarStatus,
+  motivoParaNaoDesalocar,
   unidadeNaArvore,
   validarAlocacao,
   validarOs,
@@ -227,6 +228,39 @@ export class OsService {
     } catch (e) {
       seDuplicado(e, 'Profissional já alocado neste perfil.');
     }
+    return paraResposta(await this.buscar(osId));
+  }
+
+  /** P4: tira o profissional do perfil; bloqueia se houver apontamento aguardando validação. */
+  async desalocar(
+    usuario: UsuarioSessao,
+    osId: string,
+    itemId: string,
+    pessoaId: string,
+  ) {
+    const os = await this.buscar(osId);
+    await this.exigirGestao(usuario, os.unidadeId);
+    const alocacao = await this.prisma.alocacao
+      .findFirst({
+        where: { itemOsId: itemId, pessoaId, itemOs: { ordemServicoId: osId } },
+        include: { pessoa: { select: { nome: true } } },
+      })
+      .catch(nenhum);
+    if (!alocacao) {
+      throw new NotFoundException(
+        'Profissional não está alocado neste perfil.',
+      );
+    }
+    const pendentes = await this.prisma.apontamento.count({
+      where: { itemOsId: itemId, pessoaId, status: 'ENVIADO' },
+    });
+    const motivo = motivoParaNaoDesalocar(
+      os.status,
+      pendentes,
+      alocacao.pessoa.nome,
+    );
+    if (motivo) throw new BadRequestException(motivo);
+    await this.prisma.alocacao.delete({ where: { id: alocacao.id } });
     return paraResposta(await this.buscar(osId));
   }
 

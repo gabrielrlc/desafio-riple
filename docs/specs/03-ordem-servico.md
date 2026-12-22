@@ -38,12 +38,17 @@ Comparado tela a tela em 22/12 (D35 a D37):
 - **Mantido, como decisão:** descrição e processo SEI na nova OS (OS-01); botões de status e "Alocar" no cartão da OS; unidade escolhida numa lista, e não digitada.
 - **Diferenças visuais mantidas:** horas sempre no formato "320h" ou "134h30" e milhar com ponto ("1.680h").
 
+## Pedidos da sessão de 22/12 (issue #14)
+
+- **P3:** o administrador vê as OS de todas as unidades e faz tudo o que o gestor faz nelas (AC-05 já previa).
+- **P4:** o gestor ou o administrador remove um profissional de um perfil da OS. Bloqueia só se o profissional tiver apontamento aguardando validação naquele perfil; validado ou recusado não impedem e continuam no histórico e no faturamento. A OS encerrada não aceita remoção. Não há confirmação antes de remover, porque dá para alocar de novo na hora. O Riple bloqueia com qualquer apontamento; vale o pedido do cliente.
+
 ## Fica de fora
 
 - OS por pontos de função, mista e provisória (OS-06, OS-10), D8.
 - ESP, projeto e a reserva do valor da OS na ESP (OS-03), D15.
 - Alertas de consumo de saldo (SAL-06).
-- Editar a OS, mudar a quantidade de um item, acrescentar item depois de aberta e remover alocação: o fluxo da demo só abre e aloca.
+- Editar a OS, mudar a quantidade de um item e acrescentar item depois de aberta: o fluxo da demo só abre, aloca e remove alocação.
 - Fiscal da OS (só aparece nos documentos do SEI, cortados).
 - Saldo negativo (SAL-05): sem edição de quantidade nem lançamento de exceção, ele não acontece.
 
@@ -55,6 +60,7 @@ Comparado tela a tela em 22/12 (D35 a D37):
 | `POST /api/os` | Admin, Gestor | `{ numero, descricao, processoSei?, contratoId, unidadeId, inicio, fim, itens: [{ itemContratoId, quantidadeMinutos, pessoaIds? }] }` | `201` OS |
 | `PATCH /api/os/:id/status` | Admin, Gestor | `{ status }` | `200` OS |
 | `POST /api/os/:id/itens/:itemId/alocacoes` | Admin, Gestor | `{ pessoaId }` | `201` OS |
+| `DELETE /api/os/:id/itens/:itemId/alocacoes/:pessoaId` | Admin, Gestor | | `200` OS; `400` com pendente ou OS encerrada; `404` se não está alocado |
 
 OS na resposta:
 
@@ -121,6 +127,14 @@ OS na resposta:
 - Ativa para suspensa, suspensa para ativa, ativa para encerrada e suspensa para encerrada são aceitas.
 - Encerrada para qualquer outro é recusada.
 
+### P4: remover alocação
+- Profissional com 1 apontamento aguardando validação no perfil: recusado com "Ana Ribeiro tem 1 apontamento(s) aguardando validação nesta OS. Valide ou recuse antes de desalocar."
+- Com o apontamento recusado (ou validado), a remoção é aceita e o apontamento continua gravado.
+- Remover de novo quem não está alocado: 404.
+- OS encerrada: recusado com "OS encerrada fica só para leitura."
+- Profissional tentando remover: 403.
+
 ### Visibilidade
 - O gestor da Gerência vê a OS da Gerência; não vê a OS de uma unidade fora da árvore dele.
 - O profissional vê só as OS em que está alocado.
+- O administrador vê as OS de todas as unidades (P3).

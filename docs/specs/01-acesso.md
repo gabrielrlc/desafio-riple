@@ -41,15 +41,17 @@ A pessoa entra com e-mail e senha, vê só o menu do(s) seu(s) perfil(is) e a AP
 - Rota com perfil exigido responde `403` a quem não tem nenhum dos perfis pedidos.
 - E-mail sem diferença entre maiúsculas e minúsculas.
 
-## Menu por perfil (igual ao protótipo v3)
+## Menu por perfil (protótipo v5, pedido P3 da sessão de 22/12, issue #14)
 
 | Perfil | Itens |
 |---|---|
-| Administrador | Fornecedores e contratos; Períodos |
+| Administrador | Fornecedores; Contratos; Pessoas; Ordens de serviço; Validação de horas; Períodos; Faturamento |
 | Gestor | Ordens de serviço; Validação de horas; Períodos; Faturamento |
 | Profissional | Registrar horas; Meus apontamentos |
 
 Com mais de um perfil, o menu junta os itens, sem repetir (AC-02).
+
+P3: o administrador vê e altera todas as telas de gestão. As telas do profissional (Registrar horas, Meus apontamentos) ficam fora do menu dele até a resposta da sessão de 23/12 (o administrador lança horas em nome do profissional?). A saída de "Períodos" do menu do gestor é o P6, no módulo de períodos.
 
 ## Cenários
 

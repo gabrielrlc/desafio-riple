@@ -1,4 +1,5 @@
 import {
+  motivoParaNaoDesalocar,
   podeAlocarNoStatus,
   podeMudarStatus,
   unidadeNaArvore,
@@ -194,6 +195,23 @@ describe('D15 status da OS', () => {
   });
   it('D39: OS encerrada não recebe alocação', () => {
     expect(podeAlocarNoStatus('ENCERRADA')).toBe(false);
+  });
+});
+
+describe('P4 desalocar', () => {
+  it('P4: sem apontamento aguardando validação, desaloca', () => {
+    expect(motivoParaNaoDesalocar('ATIVA', 0, 'Ana Ribeiro')).toBeNull();
+    expect(motivoParaNaoDesalocar('SUSPENSA', 0, 'Ana Ribeiro')).toBeNull();
+  });
+  it('P4: com apontamento aguardando validação, não desaloca', () => {
+    expect(motivoParaNaoDesalocar('ATIVA', 2, 'Ana Ribeiro')).toBe(
+      'Ana Ribeiro tem 2 apontamento(s) aguardando validação nesta OS. Valide ou recuse antes de desalocar.',
+    );
+  });
+  it('P4: OS encerrada não muda a alocação', () => {
+    expect(motivoParaNaoDesalocar('ENCERRADA', 0, 'Ana Ribeiro')).toBe(
+      'OS encerrada fica só para leitura.',
+    );
   });
 });
 

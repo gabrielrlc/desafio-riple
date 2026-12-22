@@ -61,7 +61,7 @@ describe('rotas e shell', () => {
 
   it('gestor não abre tela só de administrador', async () => {
     localStorage.setItem(CHAVE_SESSAO, JSON.stringify(SESSAO_GESTOR));
-    await RouterTestingHarness.create('/cadastros');
+    await RouterTestingHarness.create('/fornecedores');
     expect(TestBed.inject(Router).url).toBe('/os');
   });
 

@@ -36,6 +36,15 @@ O protótipo v3 não tem cadastro de pessoas, e sem ele não há como alocar alg
 
 Diferenças em relação ao v4, decididas na D35: a pessoa pode ter vários perfis (caixas de marcar, regra AC-02), e o menu do usuário mostra o e-mail e "Sair" em vez de "Trocar de usuário".
 
+## Telas separadas (P2, sessão de 22/12, issue #14)
+
+"Fornecedores e contratos" virou duas telas, como na v5:
+
+- **Fornecedores:** lista "Fornecedores cadastrados" com o número de contratos de cada um e o formulário "Novo fornecedor".
+- **Contratos:** os cartões dos contratos com os perfis e o formulário "Novo contrato".
+
+As regras e a API não mudam; é só organização das telas.
+
 ## Contrato da API
 
 Todas as rotas exigem o perfil Administrador, salvo `GET /api/unidades` e as listas, que o Gestor também lê (vai precisar delas para abrir a OS).

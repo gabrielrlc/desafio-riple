@@ -175,6 +175,11 @@ describe('Ordens de serviço', () => {
     http.expectOne('/api/pessoas').flush(PESSOAS);
   }
 
+  const nomes = (linha: Element) =>
+    [...linha.querySelectorAll('[data-alocado]')].map((s) =>
+      s.textContent?.replace('Remover', '').trim(),
+    );
+
   async function abrir(
     ordens = ORDENS,
   ): Promise<{ fixture: ComponentFixture<Os>; el: HTMLElement }> {
@@ -256,9 +261,7 @@ describe('Ordens de serviço', () => {
     ]);
     const valores = (tr: Element) =>
       [2, 3].map((i) => tr.querySelectorAll('td')[i]!.textContent?.trim());
-    expect(linhas[0]!.querySelector('[data-testid="alocados"]')?.textContent?.trim()).toBe(
-      'Ana Lima',
-    );
+    expect(nomes(linhas[0]!)).toEqual(['Ana Lima']);
     expect(valores(linhas[0]!)).toEqual(['160h', '134h30']);
     expect(linhas[0]!.querySelector('[data-testid="saldo"]')?.textContent?.trim()).toBe('25h30');
     // 8.070 de 9.600 minutos = 84% consumido: barrinha em alerta.
@@ -369,11 +372,47 @@ describe('Ordens de serviço', () => {
     await fixture.whenStable();
 
     const linha = cartao(el, '0001').querySelector('[data-item="io1"]')!;
-    expect(linha.querySelector('[data-testid="alocados"]')?.textContent?.trim()).toBe(
-      'Ana Lima, Bruno Reis',
-    );
+    expect(nomes(linha)).toEqual(['Ana Lima', 'Bruno Reis']);
     // Sem elegível sobrando, o select some.
     expect(linha.querySelector('#aloc-io1')).toBeNull();
+  });
+
+  it('P4: Remover chama a rota de desalocar e some com o nome', async () => {
+    const { fixture, el } = await abrir();
+    const linha = () => cartao(el, '0001').querySelector('[data-item="io1"]')!;
+    const botao = linha().querySelector<HTMLButtonElement>('[data-testid="btn-remover"]')!;
+    expect(botao.getAttribute('aria-label')).toBe('Remover Ana Lima de Analista pleno');
+    await clicar(fixture, botao);
+    const req = http.expectOne('/api/os/0001/itens/io1/alocacoes/p1');
+    expect(req.request.method).toBe('DELETE');
+    const atualizada = ordem('0001', 'ATIVA');
+    atualizada.itens[0]!.alocados = [];
+    req.flush(atualizada);
+    await fixture.whenStable();
+    expect(linha().querySelector('[data-testid="alocados"]')?.textContent?.trim()).toBe(
+      'Nenhum profissional',
+    );
+    expect(cartao(el, '0001').textContent).toContain(
+      'Ana Lima removido de OS 0001/2026 (Analista pleno).',
+    );
+  });
+
+  it('P4: o bloqueio da API aparece no cartão da OS', async () => {
+    const { fixture, el } = await abrir();
+    await clicar(
+      fixture,
+      cartao(el, '0001').querySelector('[data-item="io1"] [data-testid="btn-remover"]')!,
+    );
+    http.expectOne('/api/os/0001/itens/io1/alocacoes/p1').flush(
+      {
+        message:
+          'O profissional tem 1 apontamento(s) aguardando validação nesta OS. Valide ou recuse antes de desalocar.',
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await fixture.whenStable();
+    expect(cartao(el, '0001').textContent).toContain('Valide ou recuse antes de desalocar.');
+    expect(cartao(el, '0003').querySelectorAll('[data-testid="btn-remover"]').length).toBe(0);
   });
 
   it('formulário: com um só contrato ativo ele já vem escolhido, com a unidade do gestor e os perfis', async () => {

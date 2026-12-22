@@ -61,8 +61,11 @@ describe('Cadastros (fornecedores e contratos)', () => {
     http.expectOne('/api/contratos').flush(contratos);
   }
 
-  async function abrir(): Promise<{ fixture: ComponentFixture<Cadastros>; el: HTMLElement }> {
+  async function abrir(
+    tela: 'fornecedores' | 'contratos' = 'contratos',
+  ): Promise<{ fixture: ComponentFixture<Cadastros>; el: HTMLElement }> {
     const fixture = TestBed.createComponent(Cadastros);
+    fixture.componentRef.setInput('tela', tela);
     await fixture.whenStable();
     responderListas();
     await fixture.whenStable();
@@ -99,17 +102,31 @@ describe('Cadastros (fornecedores e contratos)', () => {
     digitar(el, '[aria-label="Valor da hora 2"]', '110.5');
   }
 
-  it('mostra fornecedores e contratos vindos da API, formatados', async () => {
-    const { el } = await abrir();
+  it('P2: a tela Fornecedores mostra só fornecedores, com quantos contratos cada um tem', async () => {
+    const { el } = await abrir('fornecedores');
+    expect(el.querySelector('h2')?.textContent?.trim()).toBe('Fornecedores');
+    expect(el.querySelector('[data-testid="card-contrato"]')).toBeNull();
+    expect(el.querySelector('#contr-numero')).toBeNull();
+    expect([...el.querySelectorAll('h3')].map((h) => h.textContent?.trim())).toEqual([
+      'Fornecedores cadastrados',
+      'Novo fornecedor',
+    ]);
 
     const linhas = [...el.querySelectorAll('[data-testid="tabela-fornecedores"] tbody tr')];
     expect(
       linhas.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent?.trim())),
     ).toEqual([
-      ['Fornecedor Exemplo Ltda', '11.222.333/0001-81', 'Ativo'],
-      ['Empresa Inativa SA', '11.444.777/0001-61', 'Inativo'],
+      ['Fornecedor Exemplo Ltda', '11.222.333/0001-81', '1', 'Ativo'],
+      ['Empresa Inativa SA', '11.444.777/0001-61', '0', 'Inativo'],
     ]);
     expect(linhas[0]!.querySelector('td')!.getAttribute('data-label')).toBe('Razão social');
+  });
+
+  it('P2: a tela Contratos mostra os contratos e o cadastro, sem fornecedores', async () => {
+    const { el } = await abrir('contratos');
+    expect(el.querySelector('h2')?.textContent?.trim()).toBe('Contratos');
+    expect(el.querySelector('[data-testid="tabela-fornecedores"]')).toBeNull();
+    expect(el.querySelector('#forn-razao')).toBeNull();
 
     const card = el.querySelector('[data-testid="card-contrato"]')!;
     expect(card.querySelector('h3')?.textContent?.trim()).toBe('CT-001/2026');
@@ -220,7 +237,7 @@ describe('Cadastros (fornecedores e contratos)', () => {
   });
 
   it('adicionar fornecedor envia e mostra o erro 409 da API', async () => {
-    const { fixture, el } = await abrir();
+    const { fixture, el } = await abrir('fornecedores');
     digitar(el, '#forn-razao', 'Nova Empresa Ltda');
     digitar(el, '#forn-cnpj', '11.222.333/0001-81');
     el.querySelector<HTMLFormElement>('[data-testid="form-fornecedor"]')!.dispatchEvent(

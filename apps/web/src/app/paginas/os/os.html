@@ -1,5 +1,8 @@
 <h2>Ordens de serviço</h2>
-<p class="sub">Ordens de serviço da sua unidade, com o saldo de horas de cada perfil.</p>
+<p class="sub" data-testid="subtitulo-os">
+  {{ ehAdmin() ? 'Ordens de serviço de todas as unidades' : 'Ordens de serviço da sua unidade' }},
+  com o saldo de horas de cada perfil.
+</p>
 
 @if (erroLista(); as mensagem) {
   <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
@@ -38,7 +41,25 @@
               <td data-label="Profissionais">
                 <div class="profissionais">
                   @if (i.alocados.length) {
-                    <span data-testid="alocados">{{ nomesAlocados(i) }}</span>
+                    <div data-testid="alocados">
+                      @for (a of i.alocados; track a.id) {
+                        <span class="alocado" [attr.data-alocado]="a.id">
+                          {{ a.nome }}
+                          @if (podeGerenciar() && o.status !== 'ENCERRADA') {
+                            <button
+                              type="button"
+                              class="link-remover"
+                              data-testid="btn-remover"
+                              [disabled]="ocupada() === o.id"
+                              [attr.aria-label]="'Remover ' + a.nome + ' de ' + i.descricao"
+                              (click)="desalocar(o, i, a)"
+                            >
+                              Remover
+                            </button>
+                          }
+                        </span>
+                      }
+                    </div>
                   } @else {
                     <span class="muted" data-testid="alocados">Nenhum profissional</span>
                   }

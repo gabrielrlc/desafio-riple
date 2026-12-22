@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { Perfis } from '../acesso/perfis.decorator.js';
 import { UsuarioAtual } from '../acesso/usuario-atual.decorator.js';
 import type { UsuarioSessao } from '../acesso/usuario.js';
@@ -63,5 +71,17 @@ export class OsController {
     @Body() corpo: Record<string, unknown>,
   ) {
     return this.os.alocar(usuario, id, itemId, texto(corpo?.pessoaId));
+  }
+
+  /** P4 */
+  @Perfis('ADMIN', 'GESTOR')
+  @Delete(':id/itens/:itemId/alocacoes/:pessoaId')
+  desalocar(
+    @UsuarioAtual() usuario: UsuarioSessao,
+    @Param('id') id: string,
+    @Param('itemId') itemId: string,
+    @Param('pessoaId') pessoaId: string,
+  ) {
+    return this.os.desalocar(usuario, id, itemId, pessoaId);
   }
 }

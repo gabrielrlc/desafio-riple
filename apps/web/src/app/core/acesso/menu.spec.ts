@@ -4,12 +4,21 @@ const rotas = (perfis: Parameters<typeof menuDoUsuario>[0]) =>
   menuDoUsuario(perfis).map((i) => i.rota);
 
 describe('menuDoUsuario', () => {
-  it('Administrador vê cadastros, pessoas e períodos', () => {
+  it('P2 e P3: Administrador vê fornecedores e contratos separados e todas as telas de gestão', () => {
     expect(menuDoUsuario(['ADMIN'])).toEqual([
-      { rota: 'cadastros', titulo: 'Fornecedores e contratos' },
+      { rota: 'fornecedores', titulo: 'Fornecedores' },
+      { rota: 'contratos', titulo: 'Contratos' },
       { rota: 'pessoas', titulo: 'Pessoas' },
+      { rota: 'os', titulo: 'Ordens de serviço' },
+      { rota: 'validacao', titulo: 'Validação de horas' },
       { rota: 'periodos', titulo: 'Períodos' },
+      { rota: 'faturamento', titulo: 'Faturamento' },
     ]);
+  });
+
+  it('P3: Administrador não tem as telas do profissional', () => {
+    expect(rotas(['ADMIN'])).not.toContain('apontar');
+    expect(rotas(['ADMIN'])).not.toContain('meus');
   });
 
   it('Gestor vê OS, validação, períodos e faturamento', () => {
@@ -28,14 +37,15 @@ describe('menuDoUsuario', () => {
     ]);
   });
 
-  it('AC-02: Gestor e Administrador juntam os itens sem repetir Períodos', () => {
+  it('AC-02: Gestor e Administrador juntam os itens sem repetir', () => {
     const itens = menuDoUsuario(['GESTOR', 'ADMIN']);
     expect(itens.map((i) => i.rota)).toEqual([
-      'cadastros',
+      'fornecedores',
+      'contratos',
       'pessoas',
-      'periodos',
       'os',
       'validacao',
+      'periodos',
       'faturamento',
     ]);
     expect(itens.filter((i) => i.titulo === 'Períodos')).toHaveLength(1);
