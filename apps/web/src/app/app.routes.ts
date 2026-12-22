@@ -1,15 +1,23 @@
-import { inject } from '@angular/core';
+import { Type, inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { autenticadoGuard, perfilGuard, visitanteGuard } from './core/acesso/guards';
 import { itensComPerfis } from './core/acesso/menu';
 import { SessaoService } from './core/acesso/sessao.service';
 import { Shell } from './layout/shell/shell';
+import { Cadastros } from './paginas/cadastros/cadastros';
 import { EmConstrucao } from './paginas/em-construcao/em-construcao';
 import { Entrar } from './paginas/entrar/entrar';
+import { Pessoas } from './paginas/pessoas/pessoas';
+
+/** Telas já prontas; as demais rotas do menu ainda abrem "Em construção". */
+const TELAS: Readonly<Record<string, Type<unknown>>> = {
+  cadastros: Cadastros,
+  pessoas: Pessoas,
+};
 
 const telasDoMenu: Routes = itensComPerfis().map((item) => ({
   path: item.rota,
-  component: EmConstrucao,
+  component: TELAS[item.rota] ?? EmConstrucao,
   title: `${item.titulo} - Riple`,
   data: { titulo: item.titulo },
   canActivate: [perfilGuard(...item.perfis)],

@@ -1,0 +1,251 @@
+<h2>Fornecedores e contratos</h2>
+<p class="sub">Empresas contratadas, seus contratos e os perfis profissionais de cada um.</p>
+
+@if (erroLista(); as mensagem) {
+  <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
+}
+
+<section class="card" aria-labelledby="titulo-fornecedores">
+  <h3 id="titulo-fornecedores">Fornecedores</h3>
+  <table class="cards" data-testid="tabela-fornecedores">
+    <thead>
+      <tr>
+        <th>Razão social</th>
+        <th>CNPJ</th>
+        <th class="col-situacao">Situação</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (f of fornecedores(); track f.id) {
+        <tr>
+          <td data-label="Razão social">{{ f.razaoSocial }}</td>
+          <td data-label="CNPJ">{{ fmt.formatarCnpj(f.cnpj) }}</td>
+          <td data-label="Situação">
+            <span class="badge" [class.ok]="f.ativo">{{ f.ativo ? 'Ativo' : 'Inativo' }}</span>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td class="vazio" colspan="3">
+            {{ carregando() ? 'Carregando...' : 'Nenhum fornecedor cadastrado.' }}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <form
+    class="row form-linha"
+    [formGroup]="formFornecedor"
+    (ngSubmit)="salvarFornecedor()"
+    novalidate
+    data-testid="form-fornecedor"
+  >
+    <div class="field grow">
+      <label for="forn-razao">Razão social</label>
+      <input id="forn-razao" formControlName="razaoSocial" required minlength="3" />
+    </div>
+    <div class="field">
+      <label for="forn-cnpj">CNPJ</label>
+      <input
+        id="forn-cnpj"
+        formControlName="cnpj"
+        required
+        inputmode="numeric"
+        placeholder="00.000.000/0000-00"
+      />
+    </div>
+    <div class="field">
+      <button type="submit" class="btn" [disabled]="enviandoFornecedor()">
+        {{ enviandoFornecedor() ? 'Salvando...' : 'Adicionar fornecedor' }}
+      </button>
+    </div>
+  </form>
+  @if (avisoFornecedor(); as aviso) {
+    <div
+      class="msg"
+      [class.ok]="aviso.tipo === 'ok'"
+      [class.err]="aviso.tipo === 'err'"
+      role="status"
+      data-testid="aviso-fornecedor"
+    >
+      {{ aviso.texto }}
+    </div>
+  }
+</section>
+
+@for (c of contratos(); track c.id) {
+  <section class="card" data-testid="card-contrato">
+    <h3>
+      {{ c.numero }}
+      @if (!c.ativo) {
+        <span class="badge">Inativo</span>
+      }
+    </h3>
+    <p class="meta">
+      {{ c.fornecedor.razaoSocial }} · vigência de {{ fmt.formatarData(c.inicio) }} a
+      {{ fmt.formatarData(c.fim) }} · hora extra a {{ c.percentualEfetivo }}% · capacidade
+      {{ fmt.formatarMinutos(c.capacidadeMinutos) }} · valor {{ fmt.formatarReais(c.valorTotal) }}
+    </p>
+    @if (c.objeto) {
+      <p class="meta">{{ c.objeto }}</p>
+    }
+    <table class="cards">
+      <thead>
+        <tr>
+          <th>Perfil profissional</th>
+          <th class="num">Horas contratadas</th>
+          <th class="num">Reservadas em OS</th>
+          <th class="num">Disponíveis</th>
+          <th class="num">Valor da hora</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (i of c.itens; track i.id) {
+          <tr>
+            <td data-label="Perfil profissional">{{ i.descricao }}</td>
+            <td class="num" data-label="Horas contratadas">
+              {{ fmt.formatarMinutos(i.quantidadeMinutos) }}
+            </td>
+            <td class="num" data-label="Reservadas em OS">
+              {{ fmt.formatarMinutos(i.reservadoMinutos) }}
+            </td>
+            <td class="num" data-label="Disponíveis">
+              {{ fmt.formatarMinutos(i.disponivelMinutos) }}
+            </td>
+            <td class="num" data-label="Valor da hora">{{ fmt.formatarReais(i.valorHora) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
+<section class="card" aria-labelledby="titulo-novo-contrato">
+  <h3 id="titulo-novo-contrato">Novo contrato</h3>
+  <form
+    [formGroup]="formContrato"
+    (ngSubmit)="salvarContrato()"
+    novalidate
+    data-testid="form-contrato"
+  >
+    <div class="row">
+      <div class="field">
+        <label for="contr-numero">Número</label>
+        <input id="contr-numero" formControlName="numero" required placeholder="CT-002/2026" />
+      </div>
+      <div class="field grow">
+        <label for="contr-fornecedor">Fornecedor</label>
+        <select id="contr-fornecedor" formControlName="fornecedorId" required>
+          <option value="">Escolha o fornecedor</option>
+          @for (f of fornecedoresAtivos(); track f.id) {
+            <option [value]="f.id">{{ f.razaoSocial }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="contr-objeto">Objeto</label>
+      <textarea id="contr-objeto" formControlName="objeto" required rows="2"></textarea>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="contr-inicio">Início da vigência</label>
+        <input id="contr-inicio" type="date" formControlName="inicio" required />
+      </div>
+      <div class="field">
+        <label for="contr-fim">Fim da vigência</label>
+        <input id="contr-fim" type="date" formControlName="fim" required />
+      </div>
+      <div class="field">
+        <label for="contr-perc">Hora extra (%)</label>
+        <div class="com-dica">
+          <input
+            id="contr-perc"
+            class="curto"
+            type="number"
+            formControlName="percentualHoraExtra"
+            min="100"
+            step="1"
+            [placeholder]="percentualPadrao"
+            aria-describedby="contr-perc-dica"
+          />
+          <span id="contr-perc-dica" class="hint">Vazio vale {{ percentualPadrao }}%.</span>
+        </div>
+      </div>
+    </div>
+
+    <table class="cards itens" formArrayName="itens" data-testid="itens-contrato">
+      <thead>
+        <tr>
+          <th>Perfil profissional</th>
+          <th>Horas contratadas</th>
+          <th>Valor da hora (R$)</th>
+          <th class="col-acao"><span class="sr-only">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of itens.controls; track item; let i = $index) {
+          <tr [formGroupName]="i">
+            <td data-label="Perfil profissional">
+              <input
+                formControlName="descricao"
+                required
+                [attr.aria-label]="'Perfil profissional ' + (i + 1)"
+                placeholder="Analista de testes"
+              />
+            </td>
+            <td data-label="Horas contratadas">
+              <input
+                type="number"
+                formControlName="horas"
+                min="1"
+                step="1"
+                required
+                [attr.aria-label]="'Horas contratadas ' + (i + 1)"
+              />
+            </td>
+            <td data-label="Valor da hora (R$)">
+              <input
+                type="number"
+                formControlName="valorHora"
+                min="0.01"
+                step="0.01"
+                required
+                [attr.aria-label]="'Valor da hora ' + (i + 1)"
+              />
+            </td>
+            <td class="acoes" data-label="">
+              <button
+                type="button"
+                class="btn danger small"
+                [disabled]="itens.length === 1"
+                (click)="removerItem(i)"
+              >
+                Remover
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="row botoes">
+      <button type="button" class="btn sec" (click)="adicionarItem()">Adicionar perfil</button>
+      <button type="submit" class="btn" [disabled]="enviandoContrato()">
+        {{ enviandoContrato() ? 'Salvando...' : 'Salvar contrato' }}
+      </button>
+    </div>
+  </form>
+  @if (avisoContrato(); as aviso) {
+    <div
+      class="msg"
+      [class.ok]="aviso.tipo === 'ok'"
+      [class.err]="aviso.tipo === 'err'"
+      role="status"
+      data-testid="aviso-contrato"
+    >
+      {{ aviso.texto }}
+    </div>
+  }
+</section>

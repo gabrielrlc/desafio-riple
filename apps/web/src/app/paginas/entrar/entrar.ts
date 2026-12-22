@@ -1,10 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { SessaoService } from '../../core/acesso/sessao.service';
+import { mensagemDeErro } from '../../core/api/erro';
 
-export const ERRO_REDE = 'Não foi possível conectar à API.';
+export { ERRO_REDE } from '../../core/api/erro';
 
 @Component({
   selector: 'app-entrar',
@@ -48,13 +48,4 @@ export class Entrar {
       },
     });
   }
-}
-
-function mensagemDeErro(e: unknown): string {
-  if (e instanceof HttpErrorResponse) {
-    const msg = (e.error as { message?: unknown } | null)?.message;
-    if (typeof msg === 'string' && msg) return msg;
-    if (Array.isArray(msg) && typeof msg[0] === 'string') return msg[0];
-  }
-  return ERRO_REDE;
 }
