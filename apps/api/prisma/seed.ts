@@ -50,7 +50,8 @@ async function main() {
   for (const p of pessoas) {
     const pessoa = await prisma.pessoa.upsert({
       where: { email: p.email },
-      update: {},
+      // Rodar o seed de novo sempre devolve a senha de exemplo e reativa a pessoa.
+      update: { senhaHash, ativo: true, perfis: p.perfis },
       create: { ...p, senhaHash },
     });
     porEmail[p.email] = pessoa.id;
