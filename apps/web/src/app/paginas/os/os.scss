@@ -25,6 +25,10 @@
   }
 }
 
+.col-profissionais {
+  width: 34%;
+}
+
 .profissionais {
   display: flex;
   flex-direction: column;
@@ -38,7 +42,7 @@
 
   select {
     flex: 1 1 auto;
-    min-width: 160px;
+    min-width: 0;
   }
 
   button {
