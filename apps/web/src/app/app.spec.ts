@@ -7,6 +7,8 @@ import { routes } from './app.routes';
 import { CHAVE_SESSAO } from './core/acesso/sessao.service';
 import { SESSAO_GESTOR } from './core/acesso/testes';
 
+const TELA_OS_CARREGA = ['/api/os', '/api/contratos', '/api/unidades', '/api/pessoas'];
+
 describe('rotas e shell', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -16,7 +18,10 @@ describe('rotas e shell', () => {
   });
 
   afterEach(() => {
-    TestBed.inject(HttpTestingController).verify();
+    const http = TestBed.inject(HttpTestingController);
+    // A tela de OS (primeira do gestor) carrega as listas ao abrir; aqui só importa a rota.
+    http.match((r) => TELA_OS_CARREGA.includes(r.url));
+    http.verify();
     localStorage.clear();
   });
 
@@ -32,6 +37,7 @@ describe('rotas e shell', () => {
     const el = harness.fixture.nativeElement as HTMLElement;
 
     expect(TestBed.inject(Router).url).toBe('/os');
+    expect(harness.routeNativeElement?.querySelector('h2')?.textContent).toBe('Ordens de serviço');
     expect(el.querySelector('.crumb')?.textContent).toBe('Ordens de serviço');
     expect([...el.querySelectorAll('.side nav a')].map((a) => a.textContent?.trim())).toEqual([
       'Ordens de serviço',
