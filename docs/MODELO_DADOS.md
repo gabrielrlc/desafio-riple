@@ -55,4 +55,4 @@ erDiagram
 
 ## Dados de exemplo
 
-`npm run db:seed` cria os mesmos dados dos protótipos v2 e v3, todos fictícios: fornecedor Alfa Tecnologia, contrato CT-001/2026 com dois perfis, OS 0001/2026 na Gerência de Sistemas e dois ciclos (21/11 a 20/12 e 21/12 a 20/01). Usuários `admin@exemplo.dev`, `gestor@exemplo.dev`, `paula@exemplo.dev` e `pedro@exemplo.dev`, senha `riple123`. Pode rodar mais de uma vez.
+`npm run db:seed` cria os mesmos dados do protótipo v4, todos fictícios: fornecedor Alfa Tecnologia, contrato CT-001/2026 com dois perfis, OS 0001/2026 na Gerência de Sistemas (01/11 a 31/12, 60h de pleno e 20h de sênior), cinco apontamentos de dezembro (três validados, dois enviados) e dois ciclos (21/11 a 20/12 e 21/12 a 20/01). Usuários `diego.moreira@exemplo.dev`, `carla.mendes@exemplo.dev`, `ana.ribeiro@exemplo.dev` e `bruno.castro@exemplo.dev`, senha `riple123`. Pode rodar mais de uma vez.

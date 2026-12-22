@@ -30,6 +30,14 @@ O gestor abre a OS sobre um contrato: escolhe quanto de cada perfil profissional
 
 - **Transições de status** (OS-05 está em dúvida no Riple): ativa e suspensa trocam entre si; ativa ou suspensa podem ser encerradas; encerrada não volta. Só a OS ativa recebe apontamento (AP-04, módulo 4).
 
+## Diferenças em relação ao protótipo v4
+
+Comparado tela a tela em 22/12 (D35 a D37):
+
+- **Alinhado ao protótipo:** com um só contrato ativo, ele já vem escolhido na nova OS; os dados de exemplo são os do protótipo (OS 0001 de 01/11 a 31/12, 60h e 20h, saldo de 34h e 4h).
+- **Mantido, como decisão:** descrição e processo SEI na nova OS (OS-01); botões de status e "Alocar" no cartão da OS; unidade escolhida numa lista, e não digitada.
+- **Diferenças visuais mantidas:** horas sempre no formato "320h" ou "134h30" e milhar com ponto ("1.680h").
+
 ## Fica de fora
 
 - OS por pontos de função, mista e provisória (OS-06, OS-10), D8.

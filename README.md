@@ -81,9 +81,12 @@ Entre com um dos usuários de exemplo, todos com a senha `riple123`:
 
 | Usuário | Perfil |
 |---|---|
-| `admin@exemplo.dev` | Administrador |
-| `gestor@exemplo.dev` | Gestor |
-| `paula@exemplo.dev` | Profissional |
+| `diego.moreira@exemplo.dev` | Administrador |
+| `carla.mendes@exemplo.dev` | Gestor (Gerência de Sistemas) |
+| `ana.ribeiro@exemplo.dev` | Profissional (Alfa Tecnologia) |
+| `bruno.castro@exemplo.dev` | Profissional (Alfa Tecnologia) |
+
+São as mesmas pessoas e os mesmos números do protótipo v4. Quem já rodou o seed antes pode rodar de novo: as contas antigas são atualizadas para as novas.
 
 > Se o seu `apps/api/.env` foi criado antes do módulo de acesso, acrescente a linha `JWT_SECRET` que está em `apps/api/.env.example`. Sem ela a API não sobe.
 >

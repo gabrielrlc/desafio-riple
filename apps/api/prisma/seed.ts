@@ -40,18 +40,20 @@ async function main() {
     create: { razaoSocial: 'Alfa Tecnologia Ltda', cnpj: '11111111000111' },
   });
 
+  // Mesmas pessoas do protótipo v4, com e-mail de exemplo (D34). CPFs inválidos de propósito.
   const pessoas = [
-    { nome: 'Ana Administradora', email: 'admin@exemplo.dev', cpf: '00000000001', perfis: [Perfil.ADMIN] },
-    { nome: 'Gustavo Gestor', email: 'gestor@exemplo.dev', cpf: '00000000002', perfis: [Perfil.GESTOR], unidadeId: gerencia.id },
-    { nome: 'Paula Profissional', email: 'paula@exemplo.dev', cpf: '00000000003', perfis: [Perfil.ATE], fornecedorId: fornecedor.id },
-    { nome: 'Pedro Profissional', email: 'pedro@exemplo.dev', cpf: '00000000004', perfis: [Perfil.ATE], fornecedorId: fornecedor.id },
+    { nome: 'Diego Moreira', email: 'diego.moreira@exemplo.dev', cpf: '00000000001', perfis: [Perfil.ADMIN] },
+    { nome: 'Carla Mendes', email: 'carla.mendes@exemplo.dev', cpf: '00000000002', perfis: [Perfil.GESTOR], unidadeId: gerencia.id },
+    { nome: 'Ana Ribeiro', email: 'ana.ribeiro@exemplo.dev', cpf: '00000000003', perfis: [Perfil.ATE], fornecedorId: fornecedor.id },
+    { nome: 'Bruno Castro', email: 'bruno.castro@exemplo.dev', cpf: '00000000004', perfis: [Perfil.ATE], fornecedorId: fornecedor.id },
   ];
   const porEmail: Record<string, string> = {};
   for (const p of pessoas) {
     const pessoa = await prisma.pessoa.upsert({
-      where: { email: p.email },
-      // Rodar o seed de novo sempre devolve a senha de exemplo e reativa a pessoa.
-      update: { senhaHash, ativo: true, perfis: p.perfis },
+      // Pelo CPF: rodar o seed de novo atualiza nome e e-mail de bancos antigos,
+      // devolve a senha de exemplo e reativa a pessoa.
+      where: { cpf: p.cpf },
+      update: { ...p, senhaHash, ativo: true },
       create: { ...p, senhaHash },
     });
     porEmail[p.email] = pessoa.id;
@@ -84,26 +86,27 @@ async function main() {
 
   const os = await prisma.ordemServico.upsert({
     where: { numero: 'OS 0001/2026' },
-    update: {},
+    update: { inicio: dia('2026-11-01'), fim: dia('2026-12-31'), status: 'ATIVA' },
     create: {
       numero: 'OS 0001/2026',
       descricao: 'Evolução do sistema de atendimento',
       contratoId: contrato.id,
       unidadeId: gerencia.id,
       inicio: dia('2026-11-01'),
-      fim: dia('2027-03-31'),
+      fim: dia('2026-12-31'),
     },
   });
 
   const itensOs = [
-    { descricao: 'Analista de sistemas pleno', minutos: horas(320), alocados: ['paula@exemplo.dev'] },
-    { descricao: 'Desenvolvedor sênior', minutos: horas(160), alocados: ['pedro@exemplo.dev'] },
+    { descricao: 'Analista de sistemas pleno', minutos: horas(60), alocados: ['ana.ribeiro@exemplo.dev'] },
+    { descricao: 'Desenvolvedor sênior', minutos: horas(20), alocados: ['bruno.castro@exemplo.dev'] },
   ];
+  const itemOsPorEmail: Record<string, string> = {};
   for (const item of itensOs) {
     const itemContrato = itemPorDescricao[item.descricao];
     const itemOs = await prisma.itemOS.upsert({
       where: { ordemServicoId_itemContratoId: { ordemServicoId: os.id, itemContratoId: itemContrato.id } },
-      update: {},
+      update: { quantidadeMinutos: item.minutos },
       create: {
         ordemServicoId: os.id,
         itemContratoId: itemContrato.id,
@@ -112,6 +115,7 @@ async function main() {
       },
     });
     for (const email of item.alocados) {
+      itemOsPorEmail[email] = itemOs.id;
       await prisma.alocacao.upsert({
         where: { itemOsId_pessoaId: { itemOsId: itemOs.id, pessoaId: porEmail[email] } },
         update: {},
@@ -135,6 +139,52 @@ async function main() {
       where: { periodoMensalId_ordemServicoId: { periodoMensalId: periodoMensal.id, ordemServicoId: os.id } },
       update: {},
       create: { periodoMensalId: periodoMensal.id, ordemServicoId: os.id },
+    });
+  }
+
+  // Apontamentos do protótipo v4. Minutos pela regra (AP-08, AP-09, D24):
+  // 8h às 17h = 9h corridas - 1h de almoço = 8h regulares;
+  // 8h às 19h = 11h corridas - 1h de almoço = 8h regulares + 2h de banco.
+  const carla = porEmail['carla.mendes@exemplo.dev'];
+  const apontamentos = [
+    { email: 'ana.ribeiro@exemplo.dev', data: '2026-12-01', saida: 17, descricao: 'Levantamento de requisitos do módulo de cadastro', validado: true },
+    { email: 'ana.ribeiro@exemplo.dev', data: '2026-12-02', saida: 17, descricao: 'Modelagem das telas de cadastro', validado: true },
+    { email: 'ana.ribeiro@exemplo.dev', data: '2026-12-03', saida: 19, descricao: 'Revisão das regras de saldo com a gestão', validado: false },
+    { email: 'bruno.castro@exemplo.dev', data: '2026-12-01', saida: 17, descricao: 'Implementação da API de contratos', validado: true },
+    { email: 'bruno.castro@exemplo.dev', data: '2026-12-02', saida: 17, descricao: 'Testes automatizados da API de contratos', validado: false },
+  ];
+  for (const a of apontamentos) {
+    const pessoaId = porEmail[a.email];
+    const existe = await prisma.apontamento.findFirst({
+      where: { pessoaId, data: dia(a.data), entradaMinuto: horas(8) },
+    });
+    if (existe) continue;
+    const trabalhados = horas(a.saida - 8) - 60;
+    const regulares = Math.min(trabalhados, horas(8));
+    const banco = Math.min(trabalhados - regulares, horas(2));
+    await prisma.apontamento.create({
+      data: {
+        pessoaId,
+        itemOsId: itemOsPorEmail[a.email],
+        data: dia(a.data),
+        entradaMinuto: horas(8),
+        saidaMinuto: horas(a.saida),
+        descricao: a.descricao,
+        minutosAlmoco: 60,
+        minutosTrabalhados: trabalhados,
+        minutosRegulares: regulares,
+        minutosBanco: banco,
+        minutosExtra: trabalhados - regulares - banco,
+        ...(a.validado
+          ? {
+              status: 'VALIDADO' as const,
+              percentualExtra: 150,
+              minutosFaturaveis: regulares + banco,
+              avaliadoPorId: carla,
+              avaliadoEm: new Date('2026-12-04T12:00:00Z'),
+            }
+          : {}),
+      },
     });
   }
 

@@ -367,7 +367,7 @@ describe('Ordens de serviço', () => {
     expect(linha.querySelector('#aloc-io1')).toBeNull();
   });
 
-  it('formulário: contratos ativos, unidade do gestor já escolhida e perfis do contrato', async () => {
+  it('formulário: com um só contrato ativo ele já vem escolhido, com a unidade do gestor e os perfis', async () => {
     const { fixture, el } = await abrir();
     const contratos = [...el.querySelectorAll<HTMLOptionElement>('#os-contrato option')];
     expect(contratos.map((o) => o.textContent?.trim())).toEqual([
@@ -375,9 +375,8 @@ describe('Ordens de serviço', () => {
       'CT-001/2026 · Fornecedor Exemplo Ltda',
     ]);
     expect(el.querySelector<HTMLSelectElement>('#os-unidade')!.value).toBe('un1');
-    expect(el.querySelector('[data-testid="tabela-perfis-contrato"]')).toBeNull();
-
-    await escolher(fixture, '#os-contrato', 'c1');
+    expect(el.querySelector<HTMLSelectElement>('#os-contrato')!.value).toBe('c1');
+    fixture.detectChanges();
     const linhas = [...el.querySelectorAll('[data-testid="tabela-perfis-contrato"] tbody tr')];
     expect(linhas.map((tr) => tr.querySelectorAll('td')[1]!.textContent?.trim())).toEqual([
       '840h',
@@ -427,7 +426,9 @@ describe('Ordens de serviço', () => {
     expect(el.querySelectorAll('[data-testid="card-os"]').length).toBe(4);
     expect(el.querySelector<HTMLInputElement>('#os-numero')!.value).toBe('');
     expect(el.querySelector<HTMLSelectElement>('#os-unidade')!.value).toBe('un1');
-    expect(el.querySelector('[data-testid="tabela-perfis-contrato"]')).toBeNull();
+    // O contrato único volta a vir escolhido, com as horas zeradas.
+    expect(el.querySelector<HTMLSelectElement>('#os-contrato')!.value).toBe('c1');
+    expect(el.querySelector<HTMLInputElement>('#os-horas-ic1')!.value).toBe('0');
   });
 
   it('profissional marcado em perfil sem horas dá erro e não chama a API', async () => {

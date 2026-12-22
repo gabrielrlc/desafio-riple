@@ -296,6 +296,9 @@ export class Os {
   }
 
   private montarItens(contratoId: string): void {
+    // Escolher de novo o contrato já montado não pode trocar os controles que a tela usa.
+    if (contratoId && contratoId === this.contratoMontado) return;
+    this.contratoMontado = contratoId;
     const contrato = this.contratos().find((c) => c.id === contratoId);
     const itens = contrato?.itens ?? [];
     const pros = contrato ? this.elegiveis(contrato.fornecedor.id) : [];
@@ -316,6 +319,8 @@ export class Os {
     this.elegiveisContrato.set(pros);
   }
 
+  private contratoMontado = '';
+
   private unidadePadrao(): string {
     const u = this.sessao.usuario();
     return u?.perfis.includes('GESTOR') && u.unidade ? u.unidade.id : '';
@@ -324,6 +329,14 @@ export class Os {
   private limpar(): void {
     this.form.reset();
     this.form.controls.unidadeId.setValue(this.unidadePadrao());
+  }
+
+  /** Como no protótipo: com um só contrato ativo, ele já vem escolhido. */
+  private preEscolherContrato(): void {
+    const ativos = this.contratos().filter((c) => c.ativo);
+    if (ativos.length === 1 && !this.form.controls.contratoId.value) {
+      this.form.controls.contratoId.setValue(ativos[0].id);
+    }
   }
 
   private carregar(): void {
@@ -340,6 +353,7 @@ export class Os {
         this.contratos.set(d.contratos);
         this.unidades.set(d.unidades);
         this.pessoas.set(d.pessoas);
+        this.preEscolherContrato();
         this.erroLista.set(null);
         this.carregando.set(false);
       },
@@ -356,6 +370,7 @@ export class Os {
       next: ({ os, contratos }) => {
         this.ordens.set(os);
         this.contratos.set(contratos);
+        this.preEscolherContrato();
         this.erroLista.set(null);
       },
       error: (e: unknown) => this.erroLista.set(mensagemDeErro(e)),
