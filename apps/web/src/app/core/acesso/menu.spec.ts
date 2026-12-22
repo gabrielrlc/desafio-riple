@@ -4,9 +4,10 @@ const rotas = (perfis: Parameters<typeof menuDoUsuario>[0]) =>
   menuDoUsuario(perfis).map((i) => i.rota);
 
 describe('menuDoUsuario', () => {
-  it('Administrador vê cadastros e períodos', () => {
+  it('Administrador vê cadastros, pessoas e períodos', () => {
     expect(menuDoUsuario(['ADMIN'])).toEqual([
       { rota: 'cadastros', titulo: 'Fornecedores e contratos' },
+      { rota: 'pessoas', titulo: 'Pessoas' },
       { rota: 'periodos', titulo: 'Períodos' },
     ]);
   });
@@ -31,6 +32,7 @@ describe('menuDoUsuario', () => {
     const itens = menuDoUsuario(['GESTOR', 'ADMIN']);
     expect(itens.map((i) => i.rota)).toEqual([
       'cadastros',
+      'pessoas',
       'periodos',
       'os',
       'validacao',

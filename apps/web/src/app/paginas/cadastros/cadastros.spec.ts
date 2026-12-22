@@ -1,0 +1,262 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Contrato, Fornecedor } from '../../core/api/cadastros.service';
+import { Cadastros } from './cadastros';
+
+const FORNECEDORES: Fornecedor[] = [
+  { id: 'f1', razaoSocial: 'Fornecedor Exemplo Ltda', cnpj: '11222333000181', ativo: true },
+  { id: 'f2', razaoSocial: 'Empresa Inativa SA', cnpj: '11444777000161', ativo: false },
+];
+
+const CONTRATOS: Contrato[] = [
+  {
+    id: 'c1',
+    numero: 'CT-001/2026',
+    objeto: 'Testes e dados',
+    fornecedor: { id: 'f1', razaoSocial: 'Fornecedor Exemplo Ltda' },
+    inicio: '2026-01-01',
+    fim: '2026-12-31',
+    percentualHoraExtra: null,
+    percentualEfetivo: 150,
+    ativo: true,
+    capacidadeMinutos: 108_000,
+    valorTotal: '178000.00',
+    itens: [
+      {
+        id: 'i1',
+        descricao: 'Analista de testes',
+        quantidadeMinutos: 60_000,
+        valorHora: '90.00',
+        reservadoMinutos: 12_000,
+        disponivelMinutos: 48_000,
+      },
+      {
+        id: 'i2',
+        descricao: 'Analista de dados',
+        quantidadeMinutos: 48_000,
+        valorHora: '110.00',
+        reservadoMinutos: 0,
+        disponivelMinutos: 48_000,
+      },
+    ],
+  },
+];
+
+describe('Cadastros (fornecedores e contratos)', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [Cadastros],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  function responderListas(fornecedores = FORNECEDORES, contratos = CONTRATOS) {
+    http.expectOne('/api/fornecedores').flush(fornecedores);
+    http.expectOne('/api/contratos').flush(contratos);
+  }
+
+  async function abrir(): Promise<{ fixture: ComponentFixture<Cadastros>; el: HTMLElement }> {
+    const fixture = TestBed.createComponent(Cadastros);
+    await fixture.whenStable();
+    responderListas();
+    await fixture.whenStable();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  function digitar(el: HTMLElement, seletor: string, valor: string) {
+    const campo = el.querySelector<HTMLInputElement | HTMLTextAreaElement>(seletor)!;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('input'));
+  }
+
+  function escolher(el: HTMLElement, seletor: string, valor: string) {
+    const campo = el.querySelector<HTMLSelectElement>(seletor)!;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('change'));
+  }
+
+  async function preencherContrato(el: HTMLElement, fixture: ComponentFixture<Cadastros>) {
+    digitar(el, '#contr-numero', 'CT-002/2026');
+    digitar(el, '#contr-objeto', 'Sustentação');
+    escolher(el, '#contr-fornecedor', 'f1');
+    digitar(el, '#contr-inicio', '2026-01-01');
+    digitar(el, '#contr-fim', '2026-12-31');
+    digitar(el, '[aria-label="Perfil profissional 1"]', 'Analista de testes');
+    digitar(el, '[aria-label="Horas contratadas 1"]', '1000');
+    digitar(el, '[aria-label="Valor da hora 1"]', '90');
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.trim() === 'Adicionar perfil')!
+      .click();
+    await fixture.whenStable();
+    digitar(el, '[aria-label="Perfil profissional 2"]', 'Analista de dados');
+    digitar(el, '[aria-label="Horas contratadas 2"]', '800');
+    digitar(el, '[aria-label="Valor da hora 2"]', '110.5');
+  }
+
+  it('mostra fornecedores e contratos vindos da API, formatados', async () => {
+    const { el } = await abrir();
+
+    const linhas = [...el.querySelectorAll('[data-testid="tabela-fornecedores"] tbody tr')];
+    expect(
+      linhas.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent?.trim())),
+    ).toEqual([
+      ['Fornecedor Exemplo Ltda', '11.222.333/0001-81', 'Ativo'],
+      ['Empresa Inativa SA', '11.444.777/0001-61', 'Inativo'],
+    ]);
+    expect(linhas[0]!.querySelector('td')!.getAttribute('data-label')).toBe('Razão social');
+
+    const card = el.querySelector('[data-testid="card-contrato"]')!;
+    expect(card.querySelector('h3')?.textContent?.trim()).toBe('CT-001/2026');
+    const meta = card.querySelector('.meta')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(meta).toBe(
+      'Fornecedor Exemplo Ltda · vigência de 01/01/2026 a 31/12/2026 · hora extra a 150% · ' +
+        'capacidade 1.800h · valor R$ 178.000,00',
+    );
+    const item = [...card.querySelectorAll('tbody tr')[0]!.querySelectorAll('td')].map((td) =>
+      td.textContent?.trim(),
+    );
+    expect(item).toEqual(['Analista de testes', '1.000h', '200h', '800h', 'R$ 90,00']);
+    expect(card.querySelector('table')!.classList).toContain('cards');
+
+    const opcoes = [...el.querySelectorAll<HTMLOptionElement>('#contr-fornecedor option')];
+    expect(opcoes.map((o) => o.value)).toEqual(['', 'f1']);
+  });
+
+  it('envia o contrato com minutos, valor em texto e percentual vazio como null; depois recarrega e limpa', async () => {
+    const { fixture, el } = await abrir();
+    await preencherContrato(el, fixture);
+    expect(el.querySelector<HTMLInputElement>('#contr-perc')!.placeholder).toBe('150');
+
+    el.querySelector<HTMLFormElement>('[data-testid="form-contrato"]')!.dispatchEvent(
+      new Event('submit'),
+    );
+    await fixture.whenStable();
+
+    const req = http.expectOne('/api/contratos');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      numero: 'CT-002/2026',
+      objeto: 'Sustentação',
+      fornecedorId: 'f1',
+      inicio: '2026-01-01',
+      fim: '2026-12-31',
+      percentualHoraExtra: null,
+      itens: [
+        { descricao: 'Analista de testes', quantidadeMinutos: 60_000, valorHora: '90.00' },
+        { descricao: 'Analista de dados', quantidadeMinutos: 48_000, valorHora: '110.50' },
+      ],
+    });
+    req.flush(
+      { ...CONTRATOS[0], id: 'c2', numero: 'CT-002/2026' },
+      { status: 201, statusText: 'Created' },
+    );
+    await fixture.whenStable();
+
+    responderListas();
+    await fixture.whenStable();
+
+    expect(el.querySelector('[data-testid="aviso-contrato"]')?.textContent?.trim()).toBe(
+      'Contrato CT-002/2026 cadastrado.',
+    );
+    expect(el.querySelector('[data-testid="aviso-contrato"]')!.classList).toContain('ok');
+    expect(el.querySelector<HTMLInputElement>('#contr-numero')!.value).toBe('');
+    expect(el.querySelectorAll('[data-testid="itens-contrato"] tbody tr')).toHaveLength(1);
+  });
+
+  it('envia o percentual quando informado', async () => {
+    const { fixture, el } = await abrir();
+    await preencherContrato(el, fixture);
+    digitar(el, '#contr-perc', '250');
+    el.querySelector<HTMLFormElement>('[data-testid="form-contrato"]')!.dispatchEvent(
+      new Event('submit'),
+    );
+    const req = http.expectOne('/api/contratos');
+    expect(req.request.body.percentualHoraExtra).toBe(250);
+    req.flush(
+      { message: 'Já existe contrato com este número.' },
+      { status: 409, statusText: 'Conflict' },
+    );
+  });
+
+  it('mostra a mensagem de erro da API e não limpa o formulário', async () => {
+    const { fixture, el } = await abrir();
+    await preencherContrato(el, fixture);
+    el.querySelector<HTMLFormElement>('[data-testid="form-contrato"]')!.dispatchEvent(
+      new Event('submit'),
+    );
+    http
+      .expectOne('/api/contratos')
+      .flush(
+        { message: 'O fim da vigência deve ser depois do início.' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await fixture.whenStable();
+
+    const aviso = el.querySelector('[data-testid="aviso-contrato"]')!;
+    expect(aviso.textContent?.trim()).toBe('O fim da vigência deve ser depois do início.');
+    expect(aviso.classList).toContain('msg');
+    expect(aviso.classList).toContain('err');
+    expect(el.querySelector<HTMLInputElement>('#contr-numero')!.value).toBe('CT-002/2026');
+  });
+
+  it('percentual abaixo de 100 não chega a enviar', async () => {
+    const { fixture, el } = await abrir();
+    await preencherContrato(el, fixture);
+    digitar(el, '#contr-perc', '99');
+    el.querySelector<HTMLFormElement>('[data-testid="form-contrato"]')!.dispatchEvent(
+      new Event('submit'),
+    );
+    await fixture.whenStable();
+    http.expectNone('/api/contratos');
+    expect(el.querySelector('[data-testid="aviso-contrato"]')?.textContent?.trim()).toBe(
+      'O percentual da hora extra não pode ser menor que 100%.',
+    );
+  });
+
+  it('adicionar fornecedor envia e mostra o erro 409 da API', async () => {
+    const { fixture, el } = await abrir();
+    digitar(el, '#forn-razao', 'Nova Empresa Ltda');
+    digitar(el, '#forn-cnpj', '11.222.333/0001-81');
+    el.querySelector<HTMLFormElement>('[data-testid="form-fornecedor"]')!.dispatchEvent(
+      new Event('submit'),
+    );
+    const req = http.expectOne((r) => r.method === 'POST' && r.url === '/api/fornecedores');
+    expect(req.request.body).toEqual({
+      razaoSocial: 'Nova Empresa Ltda',
+      cnpj: '11.222.333/0001-81',
+    });
+    req.flush(
+      { message: 'Já existe fornecedor com este CNPJ.' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="aviso-fornecedor"]')?.textContent?.trim()).toBe(
+      'Já existe fornecedor com este CNPJ.',
+    );
+  });
+
+  it('remover perfil tira a linha, mas mantém pelo menos uma', async () => {
+    const { fixture, el } = await abrir();
+    const linhas = () => el.querySelectorAll('[data-testid="itens-contrato"] tbody tr');
+    const remover = () => [
+      ...el.querySelectorAll<HTMLButtonElement>('[data-testid="itens-contrato"] button'),
+    ];
+    expect(remover()[0]!.disabled).toBe(true);
+
+    [...el.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.trim() === 'Adicionar perfil')!
+      .click();
+    await fixture.whenStable();
+    expect(linhas()).toHaveLength(2);
+
+    remover()[1]!.click();
+    await fixture.whenStable();
+    expect(linhas()).toHaveLength(1);
+  });
+});

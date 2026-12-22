@@ -1,0 +1,176 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { forkJoin } from 'rxjs';
+import {
+  CadastrosService,
+  Contrato,
+  Fornecedor,
+  NovoContrato,
+} from '../../core/api/cadastros.service';
+import { Aviso, mensagemDeErro } from '../../core/api/erro';
+import { formatarCnpj, formatarData, formatarMinutos, formatarReais } from '../../core/formato';
+
+/** Percentual da hora extra quando o contrato não tem um próprio (D19). */
+export const PERCENTUAL_PADRAO = 150;
+
+function novoItem() {
+  return new FormGroup({
+    descricao: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    horas: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
+    valorHora: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01)]),
+  });
+}
+
+@Component({
+  selector: 'app-cadastros',
+  imports: [ReactiveFormsModule],
+  templateUrl: './cadastros.html',
+})
+export class Cadastros {
+  private readonly api = inject(CadastrosService);
+
+  protected readonly fmt = { formatarCnpj, formatarData, formatarMinutos, formatarReais };
+  protected readonly percentualPadrao = PERCENTUAL_PADRAO;
+
+  protected readonly fornecedores = signal<Fornecedor[]>([]);
+  protected readonly contratos = signal<Contrato[]>([]);
+  protected readonly carregando = signal(true);
+  protected readonly erroLista = signal<string | null>(null);
+
+  protected readonly avisoFornecedor = signal<Aviso | null>(null);
+  protected readonly avisoContrato = signal<Aviso | null>(null);
+  protected readonly enviandoFornecedor = signal(false);
+  protected readonly enviandoContrato = signal(false);
+
+  protected readonly formFornecedor = new FormGroup({
+    razaoSocial: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(3)],
+    }),
+    cnpj: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  protected readonly formContrato = new FormGroup({
+    numero: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    objeto: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    fornecedorId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    inicio: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    fim: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    percentualHoraExtra: new FormControl<number | null>(null, [Validators.min(100)]),
+    itens: new FormArray([novoItem()]),
+  });
+
+  protected get itens() {
+    return this.formContrato.controls.itens;
+  }
+
+  constructor() {
+    this.carregar();
+  }
+
+  protected fornecedoresAtivos(): Fornecedor[] {
+    return this.fornecedores().filter((f) => f.ativo);
+  }
+
+  protected adicionarItem(): void {
+    this.itens.push(novoItem());
+  }
+
+  protected removerItem(i: number): void {
+    if (this.itens.length > 1) this.itens.removeAt(i);
+  }
+
+  protected salvarFornecedor(): void {
+    if (this.enviandoFornecedor()) return;
+    if (this.formFornecedor.invalid) {
+      this.formFornecedor.markAllAsTouched();
+      this.avisoFornecedor.set({
+        tipo: 'err',
+        texto: 'Informe a razão social (pelo menos 3 letras) e o CNPJ.',
+      });
+      return;
+    }
+    const { razaoSocial, cnpj } = this.formFornecedor.getRawValue();
+    this.enviandoFornecedor.set(true);
+    this.avisoFornecedor.set(null);
+    this.api.criarFornecedor({ razaoSocial: razaoSocial.trim(), cnpj: cnpj.trim() }).subscribe({
+      next: (f) => {
+        this.enviandoFornecedor.set(false);
+        this.formFornecedor.reset();
+        this.avisoFornecedor.set({ tipo: 'ok', texto: `Fornecedor ${f.razaoSocial} cadastrado.` });
+        this.carregar();
+      },
+      error: (e: unknown) => {
+        this.enviandoFornecedor.set(false);
+        this.avisoFornecedor.set({ tipo: 'err', texto: mensagemDeErro(e) });
+      },
+    });
+  }
+
+  protected salvarContrato(): void {
+    if (this.enviandoContrato()) return;
+    if (this.formContrato.invalid) {
+      this.formContrato.markAllAsTouched();
+      const perc = this.formContrato.controls.percentualHoraExtra;
+      this.avisoContrato.set({
+        tipo: 'err',
+        texto: perc.hasError('min')
+          ? 'O percentual da hora extra não pode ser menor que 100%.'
+          : 'Preencha número, objeto, fornecedor, vigência e todos os perfis (horas e valor maiores que zero).',
+      });
+      return;
+    }
+    const v = this.formContrato.getRawValue();
+    const dados: NovoContrato = {
+      numero: v.numero.trim(),
+      objeto: v.objeto.trim(),
+      fornecedorId: v.fornecedorId,
+      inicio: v.inicio,
+      fim: v.fim,
+      percentualHoraExtra: v.percentualHoraExtra ?? null,
+      itens: v.itens.map((i) => ({
+        descricao: i.descricao.trim(),
+        quantidadeMinutos: Math.trunc(Number(i.horas)) * 60,
+        valorHora: Number(i.valorHora).toFixed(2),
+      })),
+    };
+    this.enviandoContrato.set(true);
+    this.avisoContrato.set(null);
+    this.api.criarContrato(dados).subscribe({
+      next: (c) => {
+        this.enviandoContrato.set(false);
+        this.limparContrato();
+        this.avisoContrato.set({ tipo: 'ok', texto: `Contrato ${c.numero} cadastrado.` });
+        this.carregar();
+      },
+      error: (e: unknown) => {
+        this.enviandoContrato.set(false);
+        this.avisoContrato.set({ tipo: 'err', texto: mensagemDeErro(e) });
+      },
+    });
+  }
+
+  private limparContrato(): void {
+    this.itens.clear();
+    this.itens.push(novoItem());
+    this.formContrato.reset();
+  }
+
+  private carregar(): void {
+    forkJoin({
+      fornecedores: this.api.listarFornecedores(),
+      contratos: this.api.listarContratos(),
+    }).subscribe({
+      next: ({ fornecedores, contratos }) => {
+        this.fornecedores.set(fornecedores);
+        this.contratos.set(contratos);
+        this.erroLista.set(null);
+        this.carregando.set(false);
+      },
+      error: (e: unknown) => {
+        this.erroLista.set(mensagemDeErro(e));
+        this.carregando.set(false);
+      },
+    });
+  }
+}

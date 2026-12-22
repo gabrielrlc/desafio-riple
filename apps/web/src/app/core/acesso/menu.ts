@@ -9,6 +9,7 @@ export interface ItemMenu {
 export const MENU_POR_PERFIL: Readonly<Record<Perfil, readonly ItemMenu[]>> = {
   ADMIN: [
     { rota: 'cadastros', titulo: 'Fornecedores e contratos' },
+    { rota: 'pessoas', titulo: 'Pessoas' },
     { rota: 'periodos', titulo: 'Períodos' },
   ],
   GESTOR: [

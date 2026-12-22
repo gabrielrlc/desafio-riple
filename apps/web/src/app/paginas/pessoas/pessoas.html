@@ -1,0 +1,134 @@
+<h2>Pessoas</h2>
+<p class="sub">Quem usa o sistema, com os perfis e a unidade ou o fornecedor de cada um.</p>
+
+@if (erroLista(); as mensagem) {
+  <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
+}
+
+<section class="card" aria-labelledby="titulo-pessoas">
+  <h3 id="titulo-pessoas">Pessoas cadastradas</h3>
+  <table class="cards" data-testid="tabela-pessoas">
+    <thead>
+      <tr>
+        <th>Nome</th>
+        <th>E-mail</th>
+        <th>Perfis</th>
+        <th>Unidade ou fornecedor</th>
+        <th class="col-situacao">Situação</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of pessoas(); track p.id) {
+        <tr>
+          <td data-label="Nome">{{ p.nome }}</td>
+          <td data-label="E-mail">{{ p.email }}</td>
+          <td data-label="Perfis">{{ rotulos(p.perfis) }}</td>
+          <td data-label="Unidade ou fornecedor">{{ vinculo(p) }}</td>
+          <td data-label="Situação">
+            <span class="badge" [class.ok]="p.ativo">{{ p.ativo ? 'Ativa' : 'Inativa' }}</span>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td class="vazio" colspan="5">
+            {{ carregando() ? 'Carregando...' : 'Nenhuma pessoa cadastrada.' }}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>
+
+<section class="card" aria-labelledby="titulo-nova-pessoa">
+  <h3 id="titulo-nova-pessoa">Nova pessoa</h3>
+  <form [formGroup]="form" (ngSubmit)="salvar()" novalidate data-testid="form-pessoa">
+    <div class="row">
+      <div class="field grow">
+        <label for="pes-nome">Nome</label>
+        <input id="pes-nome" formControlName="nome" required minlength="3" autocomplete="off" />
+      </div>
+      <div class="field grow">
+        <label for="pes-email">E-mail</label>
+        <input id="pes-email" type="email" formControlName="email" required autocomplete="off" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="pes-cpf">CPF</label>
+        <input
+          id="pes-cpf"
+          formControlName="cpf"
+          required
+          inputmode="numeric"
+          placeholder="000.000.000-00"
+          autocomplete="off"
+        />
+      </div>
+      <div class="field">
+        <label for="pes-senha">Senha inicial</label>
+        <input
+          id="pes-senha"
+          type="password"
+          formControlName="senha"
+          required
+          minlength="6"
+          autocomplete="new-password"
+          aria-describedby="pes-senha-dica"
+        />
+        <span id="pes-senha-dica" class="hint">Pelo menos 6 caracteres.</span>
+      </div>
+    </div>
+
+    <fieldset class="checks" formGroupName="perfis">
+      <legend>Perfis</legend>
+      @for (p of perfisDisponiveis; track p.valor) {
+        <label>
+          <input type="checkbox" [formControlName]="p.valor" [attr.data-perfil]="p.valor" />
+          {{ p.rotulo }}
+        </label>
+      }
+    </fieldset>
+
+    <div class="row">
+      @if (exigeUnidade()) {
+        <div class="field grow">
+          <label for="pes-unidade">Unidade</label>
+          <select id="pes-unidade" formControlName="unidadeId" required>
+            <option value="">Escolha a unidade</option>
+            @for (u of unidades(); track u.id) {
+              <option [value]="u.id">{{ u.sigla }} · {{ u.nome }}</option>
+            }
+          </select>
+        </div>
+      }
+      @if (exigeFornecedor()) {
+        <div class="field grow">
+          <label for="pes-fornecedor">Fornecedor</label>
+          <select id="pes-fornecedor" formControlName="fornecedorId" required>
+            <option value="">Escolha o fornecedor</option>
+            @for (f of fornecedoresAtivos(); track f.id) {
+              <option [value]="f.id">{{ f.razaoSocial }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+
+    <div class="row botoes">
+      <button type="submit" class="btn" [disabled]="enviando()">
+        {{ enviando() ? 'Salvando...' : 'Cadastrar pessoa' }}
+      </button>
+    </div>
+  </form>
+  @if (aviso(); as a) {
+    <div
+      class="msg"
+      [class.ok]="a.tipo === 'ok'"
+      [class.err]="a.tipo === 'err'"
+      role="status"
+      data-testid="aviso-pessoa"
+    >
+      {{ a.texto }}
+    </div>
+  }
+</section>
