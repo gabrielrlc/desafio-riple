@@ -71,6 +71,7 @@ model Pessoa {
   apontamentosAvaliados Apontamento[]        @relation("ApontamentoAvaliador")
   apontamentosAjustados Apontamento[]        @relation("ApontamentoAjustador")
   periodosFechados      PeriodoFaturamento[]
+  ciclosFechados        PeriodoMensal[]      @relation("CicloFechadoPor")
   linhasFaturamento     LinhaFaturamento[]
 
   @@map("pessoas")
@@ -268,11 +269,18 @@ model Apontamento {
 /// Ciclo financeiro com início e fim próprios (PER-01). No protótipo v2, do
 /// dia 21 ao dia 20.
 model PeriodoMensal {
-  id         String               @id @default(uuid()) @db.Uuid
-  referencia String               @unique
-  inicio     DateTime             @db.Date
-  fim        DateTime             @db.Date
-  periodos   PeriodoFaturamento[]
+  id           String               @id @default(uuid()) @db.Uuid
+  referencia   String               @unique
+  /// P6: nome que o administrador dá ao ciclo ("Novembro/Dezembro 2026").
+  nome         String
+  inicio       DateTime             @db.Date
+  fim          DateTime             @db.Date
+  /// P6: o ciclo fecha inteiro; cada OS dele ganha o seu PeriodoFaturamento fechado.
+  status       StatusPeriodo        @default(ABERTO)
+  fechadoEm    DateTime?            @map("fechado_em") @db.Timestamptz
+  fechadoPorId String?              @map("fechado_por_id") @db.Uuid
+  fechadoPor   Pessoa?              @relation("CicloFechadoPor", fields: [fechadoPorId], references: [id], onDelete: Restrict)
+  periodos     PeriodoFaturamento[]
 
   @@map("periodos_mensais")
 }

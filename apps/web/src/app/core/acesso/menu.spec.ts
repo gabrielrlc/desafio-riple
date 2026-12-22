@@ -21,11 +21,10 @@ describe('menuDoUsuario', () => {
     expect(rotas(['ADMIN'])).not.toContain('meus');
   });
 
-  it('Gestor vê OS, validação, períodos e faturamento', () => {
+  it('P6: Gestor vê OS, validação e faturamento, sem Períodos', () => {
     expect(menuDoUsuario(['GESTOR'])).toEqual([
       { rota: 'os', titulo: 'Ordens de serviço' },
       { rota: 'validacao', titulo: 'Validação de horas' },
-      { rota: 'periodos', titulo: 'Períodos' },
       { rota: 'faturamento', titulo: 'Faturamento' },
     ]);
   });

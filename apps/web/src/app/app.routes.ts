@@ -8,8 +8,10 @@ import { Apontar } from './paginas/apontar/apontar';
 import { Cadastros } from './paginas/cadastros/cadastros';
 import { EmConstrucao } from './paginas/em-construcao/em-construcao';
 import { Entrar } from './paginas/entrar/entrar';
+import { Faturamento } from './paginas/faturamento/faturamento';
 import { Meus } from './paginas/meus/meus';
 import { Os } from './paginas/os/os';
+import { Periodos } from './paginas/periodos/periodos';
 import { Pessoas } from './paginas/pessoas/pessoas';
 import { Validacao } from './paginas/validacao/validacao';
 
@@ -22,6 +24,8 @@ const TELAS: Readonly<Record<string, Type<unknown>>> = {
   apontar: Apontar,
   meus: Meus,
   validacao: Validacao,
+  periodos: Periodos,
+  faturamento: Faturamento,
 };
 
 const telasDoMenu: Routes = itensComPerfis().map((item) => ({

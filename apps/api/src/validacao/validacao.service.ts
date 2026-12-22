@@ -20,6 +20,7 @@ import { calcularMinutos, paraMinutos } from '../apontamento/regras/calculo.js';
 import { percentualEfetivo } from '../cadastros/regras/contrato.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { unidadeNaArvore } from '../os/regras/os.js';
+import { osVisiveisPara } from '../os/visibilidade.js';
 import { previsaoMinutos, saldoDoItem } from '../os/regras/saldo.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -367,20 +368,8 @@ export class ValidacaoService {
     );
   }
 
-  private async osVisiveis(
-    usuario: UsuarioSessao,
-  ): Promise<Prisma.OrdemServicoWhereInput> {
-    if (usuario.perfis.includes('ADMIN')) return {};
-    const minha = usuario.unidade?.id;
-    if (!usuario.perfis.includes('GESTOR') || !minha) return { id: { in: [] } };
-    const unidades = await this.unidades();
-    return {
-      unidadeId: {
-        in: unidades
-          .filter((u) => unidadeNaArvore(minha, u.id, unidades))
-          .map((u) => u.id),
-      },
-    };
+  private osVisiveis(usuario: UsuarioSessao) {
+    return osVisiveisPara(this.prisma, usuario);
   }
 
   private unidades() {

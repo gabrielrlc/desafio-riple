@@ -43,7 +43,6 @@ describe('rotas e shell', () => {
     expect([...el.querySelectorAll('.side nav a')].map((a) => a.textContent?.trim())).toEqual([
       'Ordens de serviço',
       'Validação de horas',
-      'Períodos',
       'Faturamento',
     ]);
     expect(el.querySelector('.foot')?.textContent).toBe('Gerência de Sistemas');

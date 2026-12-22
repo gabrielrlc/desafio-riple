@@ -1,0 +1,121 @@
+<h2>Faturamento</h2>
+<p class="sub">Valor a faturar por profissional e perfil, a partir das horas validadas.</p>
+
+@if (erro(); as mensagem) {
+  <div class="msg err" role="alert" data-testid="erro-faturamento">{{ mensagem }}</div>
+}
+
+@if (carregando()) {
+  <div class="card muted" data-testid="carregando">Carregando...</div>
+} @else if (!periodos().length) {
+  <div class="card muted" data-testid="sem-periodos">Nenhum período cadastrado.</div>
+} @else {
+  <div class="row seletor">
+    <div class="field">
+      <label for="sel-periodo">Período</label>
+      <select
+        id="sel-periodo"
+        data-testid="sel-periodo"
+        [value]="selecionado()"
+        (change)="escolher($any($event.target).value)"
+      >
+        @for (p of periodos(); track p.id) {
+          <option [value]="p.id" [selected]="p.id === selecionado()">{{ p.nome }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (dados(); as d) {
+    <div class="grid-kpi">
+      <div class="kpi">
+        <span>Situação</span>
+        <b class="kpi-badge" data-testid="kpi-situacao">
+          @if (d.periodo.status === 'FECHADO') {
+            <span class="badge ok">Fechado</span>
+          } @else {
+            <span class="badge info">Aberto</span>
+          }
+        </b>
+      </div>
+      <div class="kpi">
+        <span>Horas computadas</span
+        ><b data-testid="kpi-horas">{{ fmt.formatarMinutos(d.minutos) }}</b>
+      </div>
+      <div class="kpi">
+        <span>Profissionais</span><b data-testid="kpi-profissionais">{{ d.profissionais }}</b>
+      </div>
+      <div class="kpi">
+        <span>Valor total</span><b data-testid="kpi-valor">{{ fmt.formatarReais(d.valor) }}</b>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="titulo-periodo">
+      <h3 id="titulo-periodo">
+        {{ d.periodo.nome }}
+        @if (d.periodo.status === 'ABERTO') {
+          <span class="badge" data-testid="previa">Prévia</span>
+        }
+      </h3>
+      <table class="cards faturamento">
+        <colgroup>
+          <col />
+          <col />
+          <col class="col-os" />
+          <col class="col-min" />
+          <col class="col-min" />
+          <col class="col-min" />
+          <col class="col-min" />
+          <col class="col-valor" />
+          <col class="col-valor" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Profissional</th>
+            <th scope="col">Perfil</th>
+            <th scope="col">Ordem de serviço</th>
+            <th scope="col" class="num">Regulares</th>
+            <th scope="col" class="num">Banco</th>
+            <th scope="col" class="num">Extras</th>
+            <th scope="col" class="num">Total</th>
+            <th scope="col" class="num">Valor da hora</th>
+            <th scope="col" class="num">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of d.linhas; track l.pessoa.id + l.itemOsId) {
+            <tr data-testid="linha-faturamento">
+              <td data-label="Profissional">{{ l.pessoa.nome }}</td>
+              <td data-label="Perfil">{{ l.perfil }}</td>
+              <td data-label="Ordem de serviço">{{ l.os.numero }}</td>
+              <td data-label="Regulares" class="num">
+                {{ fmt.formatarMinutos(l.minutosRegulares) }}
+              </td>
+              <td data-label="Banco" class="num">{{ fmt.formatarMinutos(l.minutosBanco) }}</td>
+              <td data-label="Extras" class="num">{{ fmt.formatarMinutos(l.minutosExtra) }}</td>
+              <td data-label="Total" class="num">{{ fmt.formatarMinutos(l.minutosFaturaveis) }}</td>
+              <td data-label="Valor da hora" class="num">{{ fmt.formatarReais(l.valorHora) }}</td>
+              <td data-label="Valor" class="num">
+                <b>{{ fmt.formatarReais(l.valor) }}</b>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9" class="muted" data-testid="sem-horas">
+                Nenhuma hora validada neste período.
+              </td>
+            </tr>
+          }
+          @if (d.linhas.length) {
+            <tr class="total">
+              <td colspan="8"><b>Total</b></td>
+              <td data-label="Total" class="num" data-testid="total">
+                <b>{{ fmt.formatarReais(d.valor) }}</b>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+}

@@ -150,6 +150,7 @@ describe('Apontamento (e2e)', () => {
     await prisma.periodoMensal.create({
       data: {
         referencia: `${PREFIXO}-2025-01`,
+        nome: `${PREFIXO}-2025-01`,
         inicio: dia('2025-01-01'),
         fim: dia('2025-01-31'),
       },
@@ -157,6 +158,7 @@ describe('Apontamento (e2e)', () => {
     await prisma.periodoMensal.create({
       data: {
         referencia: `${PREFIXO}-2025-02`,
+        nome: `${PREFIXO}-2025-02`,
         inicio: dia('2025-02-01'),
         fim: dia('2025-02-28'),
         periodos: {

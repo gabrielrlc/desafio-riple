@@ -1,0 +1,26 @@
+/* Larguras fixas: sem rolagem lateral (regra das tabelas). */
+table.periodos {
+  .col-vig {
+    width: 172px;
+  }
+
+  .col-sit {
+    width: 90px;
+  }
+
+  .col-num {
+    width: 84px;
+  }
+
+  .col-acao {
+    width: 220px;
+  }
+}
+
+td.acoes {
+  text-align: right;
+}
+
+.field.nome {
+  flex: 1;
+}
