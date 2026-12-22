@@ -1,0 +1,240 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { CHAVE_SESSAO, Sessao } from '../../core/acesso/sessao.service';
+import { ApontamentoParaValidar, ListaValidacao } from '../../core/api/validacao.service';
+import { Validacao } from './validacao';
+
+function sessao(perfis: Sessao['usuario']['perfis']): Sessao {
+  return {
+    token: 't',
+    usuario: {
+      id: 'g1',
+      nome: 'Carla Mendes',
+      email: 'carla@exemplo.dev',
+      perfis,
+      unidade: { id: 'u1', nome: 'Gerência de Sistemas', sigla: 'GSIS' },
+      fornecedor: null,
+    },
+  };
+}
+
+function apt(id: string, extra: Partial<ApontamentoParaValidar> = {}): ApontamentoParaValidar {
+  return {
+    id,
+    data: '2026-12-10',
+    itemOsId: 'io1',
+    os: { id: 'os1', numero: 'OS 0001/2026' },
+    perfil: 'Analista de sistemas pleno',
+    entrada: '08:00',
+    saida: '17:00',
+    descricao: 'Desenvolvimento da tela',
+    status: 'ENVIADO',
+    motivoRejeicao: null,
+    justificativaAjuste: null,
+    minutosAlmoco: 60,
+    minutosTrabalhados: 480,
+    minutosRegulares: 480,
+    minutosBanco: 0,
+    minutosExtra: 0,
+    minutosFaturaveis: null,
+    pessoa: { id: 'p1', nome: 'Ana Ribeiro' },
+    percentualExtra: 150,
+    minutosAFaturar: 480,
+    ...extra,
+  };
+}
+
+const LISTA: ListaValidacao = {
+  pendentes: [
+    apt('a1'),
+    apt('a2', {
+      data: '2026-12-11',
+      saida: '20:00',
+      minutosTrabalhados: 660,
+      minutosBanco: 120,
+      minutosExtra: 60,
+      minutosAFaturar: 690,
+      pessoa: { id: 'p2', nome: 'Bruno Castro' },
+    }),
+  ],
+  validados: [apt('v1', { data: '2026-12-09', status: 'VALIDADO', minutosFaturaveis: 480 })],
+};
+
+describe('Validação de horas', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+
+  async function abrir(perfis: Sessao['usuario']['perfis'] = ['GESTOR'], lista = LISTA) {
+    localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao(perfis)));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'validacao', component: Validacao }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/validacao');
+    http.expectOne('/api/validacao').flush(lista);
+    await harness.fixture.whenStable();
+  }
+
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+  });
+
+  const el = () => harness.routeNativeElement as HTMLElement;
+  const q = <T extends HTMLElement>(sel: string) => el().querySelector<T>(sel)!;
+  const texto = (sel: string) => q(sel).textContent?.replace(/\s+/g, ' ').trim();
+  const linha = (id: string) => q(`[data-apontamento="${id}"]`);
+  async function clicar(alvo: HTMLElement) {
+    alvo.click();
+    await harness.fixture.whenStable();
+  }
+  async function digitar(sel: string, valor: string) {
+    const campo = q<HTMLInputElement>(sel);
+    campo.value = valor;
+    campo.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+  }
+  async function recarregar(lista = LISTA) {
+    http.expectOne('/api/validacao').flush(lista);
+    await harness.fixture.whenStable();
+  }
+
+  it('APR-02: indicadores, pendentes com selo de extra/banco e validados', async () => {
+    await abrir();
+    expect(texto('[data-testid="subtitulo"]')).toBe(
+      'Horas registradas pelos profissionais das ordens de serviço da sua unidade.',
+    );
+    expect(texto('[data-testid="kpi-pendentes"]')).toBe('2');
+    expect(texto('[data-testid="kpi-horas"]')).toBe('19h30');
+    expect(texto('[data-testid="kpi-extra"]')).toBe('1');
+    expect(texto('[data-testid="kpi-validados"]')).toBe('1');
+    expect(linha('a1').querySelector('[data-testid="selo-extra"]')).toBeNull();
+    expect(linha('a2').querySelector('[data-testid="selo-extra"]')?.textContent?.trim()).toBe(
+      'Extra/banco',
+    );
+    expect(linha('a2').textContent).toContain('× 150%');
+    expect(texto('[data-validado="v1"]')).toContain('Ana Ribeiro');
+  });
+
+  it('P3: o administrador vê o subtítulo de todas as unidades', async () => {
+    await abrir(['ADMIN']);
+    expect(texto('[data-testid="subtitulo"]')).toBe(
+      'Horas registradas pelos profissionais das ordens de serviço de todas as unidades.',
+    );
+  });
+
+  it('APR-01: Validar chama a rota e recarrega a lista', async () => {
+    await abrir();
+    await clicar(linha('a1').querySelector<HTMLElement>('[data-testid="btn-validar"]')!);
+    const req = http.expectOne('/api/validacao/validar');
+    expect(req.request.body).toEqual({ ids: ['a1'] });
+    req.flush([]);
+    await recarregar();
+    expect(texto('[data-testid="aviso-validacao"]')).toBe('Apontamento validado.');
+  });
+
+  it('APR-05: Validar selecionados manda só os marcados; sem marcar, avisa', async () => {
+    await abrir();
+    await clicar(q('[data-testid="btn-lote"]'));
+    expect(texto('[data-testid="aviso-validacao"]')).toBe('Selecione ao menos um apontamento.');
+    for (const id of ['a1', 'a2']) {
+      await clicar(linha(id).querySelector<HTMLElement>('[data-testid="sel"]')!);
+    }
+    await clicar(q('[data-testid="btn-lote"]'));
+    const req = http.expectOne('/api/validacao/validar');
+    expect(req.request.body).toEqual({ ids: ['a1', 'a2'] });
+    req.flush([]);
+    await recarregar();
+    expect(texto('[data-testid="aviso-validacao"]')).toBe('2 apontamentos validados.');
+  });
+
+  it('APR-03: Recusar abre o cartão e envia o motivo; o erro da API aparece', async () => {
+    await abrir();
+    await clicar(linha('a2').querySelector<HTMLElement>('[data-testid="btn-recusar"]')!);
+    expect(texto('[data-testid="card-recusa"] h3')).toBe(
+      'Recusar apontamento de Bruno Castro · 11/12/2026',
+    );
+    await digitar('#rej-motivo', 'curto');
+    await clicar(q('[data-testid="btn-confirmar-recusa"]'));
+    http
+      .expectOne('/api/validacao/a2/recusar')
+      .flush(
+        { message: 'Descreva o motivo com pelo menos 10 caracteres.' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await harness.fixture.whenStable();
+    expect(texto('[data-testid="aviso-validacao"]')).toBe(
+      'Descreva o motivo com pelo menos 10 caracteres.',
+    );
+    await digitar('#rej-motivo', 'Horário não confere');
+    await clicar(q('[data-testid="btn-confirmar-recusa"]'));
+    const req = http.expectOne('/api/validacao/a2/recusar');
+    expect(req.request.body).toEqual({ motivo: 'Horário não confere' });
+    req.flush({});
+    await recarregar();
+    expect(el().querySelector('[data-testid="card-recusa"]')).toBeNull();
+    expect(texto('[data-testid="aviso-validacao"]')).toBe('Apontamento recusado.');
+  });
+
+  it('P5: Editar preenche o formulário, recalcula e envia a justificativa', async () => {
+    await abrir();
+    await clicar(linha('a1').querySelector<HTMLElement>('[data-testid="btn-editar"]')!);
+    http.expectOne('/api/validacao/a1/opcoes').flush([
+      {
+        itemOsId: 'io1',
+        os: { id: 'os1', numero: 'OS 0001/2026' },
+        perfil: 'Analista de sistemas pleno',
+      },
+      {
+        itemOsId: 'io2',
+        os: { id: 'os1', numero: 'OS 0001/2026' },
+        perfil: 'Desenvolvedor sênior',
+      },
+    ]);
+    await harness.fixture.whenStable();
+    expect(texto('[data-testid="card-ajuste"] h3')).toBe(
+      'Editar apontamento de Ana Ribeiro Aguardando validação',
+    );
+    expect(q<HTMLSelectElement>('#ed-item').options.length).toBe(2);
+    await digitar('#ed-saida', '16:00');
+    expect(texto('[data-testid="ed-trabalhadas"]')).toBe('7h');
+    await digitar('#ed-just', 'Saiu às 16h, segundo o profissional');
+    await clicar(q('[data-testid="btn-salvar-ajuste"]'));
+    const req = http.expectOne('/api/validacao/a1');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({
+      data: '2026-12-10',
+      itemOsId: 'io1',
+      entrada: '08:00',
+      saida: '16:00',
+      descricao: 'Desenvolvimento da tela',
+      justificativa: 'Saiu às 16h, segundo o profissional',
+    });
+    req.flush({});
+    await recarregar();
+    expect(texto('[data-testid="aviso-validacao"]')).toBe('Apontamento de Ana Ribeiro ajustado.');
+  });
+
+  it('APR-04: Desfazer no validado chama a rota', async () => {
+    await abrir();
+    await clicar(q('[data-validado="v1"] [data-testid="btn-desfazer"]'));
+    http.expectOne('/api/validacao/v1/desfazer').flush({});
+    await recarregar();
+    expect(texto('[data-testid="aviso-validacao"]')).toBe('Validação desfeita.');
+  });
+
+  it('lista vazia mostra os textos do protótipo', async () => {
+    await abrir(['GESTOR'], { pendentes: [], validados: [] });
+    expect(texto('[data-testid="sem-pendentes"]')).toBe('Nenhum apontamento aguardando validação.');
+    expect(texto('[data-testid="sem-validados"]')).toBe('Nenhum.');
+    expect(el().querySelector('[data-testid="btn-lote"]')).toBeNull();
+  });
+});

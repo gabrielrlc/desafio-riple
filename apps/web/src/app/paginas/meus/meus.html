@@ -47,6 +47,11 @@
                 @if (a.status === 'REJEITADO' && a.motivoRejeicao) {
                   <div class="hint" data-testid="motivo">Motivo: {{ a.motivoRejeicao }}</div>
                 }
+                @if (a.justificativaAjuste) {
+                  <div class="hint" data-testid="ajuste">
+                    Ajustado pela gestão: {{ a.justificativaAjuste }}
+                  </div>
+                }
               </div>
             </td>
           </tr>

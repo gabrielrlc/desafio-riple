@@ -26,6 +26,8 @@ export interface ContextoApontamento {
   /** Saldo do perfil sem contar o próprio apontamento. */
   saldoMinutos: number;
   percentualExtra: number;
+  /** P5: ajuste feito pela gestão, e não pelo próprio profissional. */
+  porGestao?: boolean;
 }
 
 /** D37: "8h", "4h05", "-1h30". */
@@ -44,8 +46,11 @@ function verificarDia(
   const cruza = c.outrosDoDia.some(
     (o) => c.entradaMinuto < o.saidaMinuto && o.entradaMinuto < c.saidaMinuto,
   );
-  if (cruza)
-    return 'Este horário coincide com outro apontamento seu no mesmo dia.';
+  if (cruza) {
+    return c.porGestao
+      ? 'Este horário coincide com outro apontamento do mesmo profissional no mesmo dia.'
+      : 'Este horário coincide com outro apontamento seu no mesmo dia.';
+  }
   const doDia = c.outrosDoDia.reduce((s, o) => s + o.minutosTrabalhados, 0);
   if (doDia + trabalhados > LIMITE_DIA) {
     return 'O total do dia ultrapassa o limite de 12 horas trabalhadas.';
