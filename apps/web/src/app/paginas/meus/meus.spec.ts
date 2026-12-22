@@ -1,0 +1,171 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Apontamento } from '../../core/api/apontamento.service';
+import { Meus } from './meus';
+
+@Component({ template: '' })
+class Vazia {}
+
+function apontamento(id: string, extra: Partial<Apontamento> = {}): Apontamento {
+  return {
+    id,
+    data: '2026-12-10',
+    itemOsId: 'io1',
+    os: { id: 'os1', numero: 'OS 0001/2026' },
+    perfil: 'Analista de sistemas pleno',
+    entrada: '08:00',
+    saida: '17:00',
+    descricao: 'Desenvolvimento da tela',
+    status: 'ENVIADO',
+    motivoRejeicao: null,
+    minutosAlmoco: 60,
+    minutosTrabalhados: 480,
+    minutosRegulares: 480,
+    minutosBanco: 0,
+    minutosExtra: 0,
+    minutosFaturaveis: null,
+    ...extra,
+  };
+}
+
+const LISTA: Apontamento[] = [
+  apontamento('a3', { data: '2026-12-12' }),
+  apontamento('a2', {
+    data: '2026-12-11',
+    entrada: '07:00',
+    saida: '20:00',
+    minutosTrabalhados: 720,
+    status: 'VALIDADO',
+    minutosFaturaveis: 780,
+  }),
+  apontamento('a1', {
+    data: '2026-12-10',
+    entrada: '09:00',
+    saida: '18:30',
+    minutosTrabalhados: 510,
+    status: 'REJEITADO',
+    motivoRejeicao: 'Horário não confere com a catraca.',
+  }),
+];
+
+describe('Meus apontamentos', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'meus', component: Meus },
+          { path: 'apontar', component: Vazia },
+        ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => http.verify());
+
+  const el = () => harness.routeNativeElement as HTMLElement;
+
+  async function abrir(lista = LISTA) {
+    await harness.navigateByUrl('/meus');
+    http.expectOne('/api/apontamentos').flush(lista);
+    await harness.fixture.whenStable();
+  }
+
+  function linha(id: string): HTMLElement {
+    return el().querySelector<HTMLElement>(`[data-apontamento="${id}"]`)!;
+  }
+
+  function celulas(id: string): string[] {
+    return [...linha(id).querySelectorAll('td')].map(
+      (td) => td.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    );
+  }
+
+  it('lista com data, OS, horário, trabalhadas, faturadas e situação', async () => {
+    await abrir();
+    expect(el().querySelector('h2')?.textContent).toBe('Meus apontamentos');
+    expect(el().querySelector('.sub')?.textContent).toBe(
+      'Acompanhe a situação das horas que você registrou.',
+    );
+    expect(celulas('a3')).toEqual([
+      '12/12/2026',
+      'OS 0001/2026',
+      '08:00 às 17:00',
+      '8h',
+      '—',
+      'Aguardando validação',
+      '',
+    ]);
+    expect(celulas('a2')).toEqual([
+      '11/12/2026',
+      'OS 0001/2026',
+      '07:00 às 20:00',
+      '12h',
+      '13h',
+      'Validado',
+      '',
+    ]);
+    expect(celulas('a1')).toEqual([
+      '10/12/2026',
+      'OS 0001/2026',
+      '09:00 às 18:30',
+      '8h30',
+      '—',
+      'Devolvido Horário não confere com a catraca.',
+      'Corrigir',
+    ]);
+    expect(
+      [...linha('a1').querySelectorAll('td')].map((td) => td.getAttribute('data-label')),
+    ).toEqual(['Data', 'Ordem de serviço', 'Horário', 'Trabalhadas', 'Faturadas', 'Situação', '']);
+  });
+
+  it('badges por situação, "—" em cinza até validar e o motivo só no devolvido', async () => {
+    await abrir();
+    const badge = (id: string) => linha(id).querySelector('[data-testid="situacao"]')!.classList;
+    expect(badge('a3')).toContain('info');
+    expect(badge('a2')).toContain('ok');
+    expect(badge('a1')).toContain('err');
+    expect(linha('a3').querySelector('[data-testid="faturadas"] .muted')?.textContent).toBe('—');
+    expect(linha('a2').querySelector('[data-testid="faturadas"] .muted')).toBeNull();
+    expect(linha('a1').querySelector('[data-testid="motivo"]')?.classList).toContain('hint');
+    expect(linha('a3').querySelector('[data-testid="motivo"]')).toBeNull();
+  });
+
+  it('Corrigir só no devolvido e leva para a correção', async () => {
+    await abrir();
+    expect(el().querySelectorAll('[data-testid="btn-corrigir"]').length).toBe(1);
+    const botao = linha('a1').querySelector<HTMLButtonElement>('[data-testid="btn-corrigir"]')!;
+    expect(botao.tagName).toBe('BUTTON');
+    botao.click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/apontar?corrigir=a1');
+  });
+
+  it('mostra a lista vazia', async () => {
+    await abrir([]);
+    expect(el().querySelector('[data-testid="lista-vazia"]')?.textContent?.trim()).toBe(
+      'Nenhum apontamento.',
+    );
+    expect(el().querySelector('[data-testid="aviso-meus"]')).toBeNull();
+  });
+
+  it('mostra o erro quando a lista não carrega', async () => {
+    await harness.navigateByUrl('/meus');
+    http
+      .expectOne('/api/apontamentos')
+      .flush({ message: 'Falhou.' }, { status: 500, statusText: 'Server Error' });
+    await harness.fixture.whenStable();
+    expect(el().querySelector('[data-testid="erro-lista"]')?.textContent?.trim()).toBe('Falhou.');
+    expect(el().querySelector('[data-testid="tabela-meus"]')).toBeNull();
+  });
+});

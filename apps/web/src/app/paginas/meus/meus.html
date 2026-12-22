@@ -1,0 +1,83 @@
+@if (aviso(); as a) {
+  <div
+    class="msg"
+    [class.ok]="a.tipo === 'ok'"
+    [class.err]="a.tipo === 'err'"
+    role="status"
+    data-testid="aviso-meus"
+  >
+    {{ a.texto }}
+  </div>
+}
+
+<h2>Meus apontamentos</h2>
+<p class="sub">Acompanhe a situação das horas que você registrou.</p>
+
+@if (erroLista(); as mensagem) {
+  <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
+}
+
+@if (carregando()) {
+  <div class="card muted" data-testid="carregando">Carregando...</div>
+} @else if (!erroLista()) {
+  <div class="card">
+    <table class="cards" data-testid="tabela-meus">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Ordem de serviço</th>
+          <th>Horário</th>
+          <th class="num">Trabalhadas</th>
+          <th class="num">Faturadas</th>
+          <th class="col-situacao">Situação</th>
+          <th class="col-acao"><span class="sr-only">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of apontamentos(); track a.id) {
+          <tr [attr.data-apontamento]="a.id">
+            <td data-label="Data">{{ fmt.formatarData(a.data) }}</td>
+            <td data-label="Ordem de serviço">{{ a.os.numero }}</td>
+            <td data-label="Horário">{{ a.entrada }} às {{ a.saida }}</td>
+            <td data-label="Trabalhadas" class="num">
+              {{ fmt.formatarMinutos(a.minutosTrabalhados) }}
+            </td>
+            <td data-label="Faturadas" class="num" data-testid="faturadas">
+              @if (a.minutosFaturaveis === null) {
+                <span class="muted">—</span>
+              } @else {
+                {{ fmt.formatarMinutos(a.minutosFaturaveis) }}
+              }
+            </td>
+            <td data-label="Situação">
+              <div>
+                <span [class]="'badge ' + classeStatus(a.status)" data-testid="situacao">
+                  {{ rotuloStatus(a.status) }}
+                </span>
+                @if (a.status === 'REJEITADO' && a.motivoRejeicao) {
+                  <div class="hint" data-testid="motivo">{{ a.motivoRejeicao }}</div>
+                }
+              </div>
+            </td>
+            <td data-label="" class="acoes">
+              @if (a.status === 'REJEITADO') {
+                <button
+                  type="button"
+                  class="btn small"
+                  data-testid="btn-corrigir"
+                  (click)="corrigir(a)"
+                >
+                  Corrigir
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="vazio" colspan="7" data-testid="lista-vazia">Nenhum apontamento.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
