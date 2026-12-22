@@ -77,7 +77,17 @@ npm run dev
 - Front: http://localhost:4200
 - API: http://localhost:3000/api/health
 
-A tela inicial mostra se a API e o banco estão no ar. O modelo de dados está explicado em [docs/MODELO_DADOS.md](docs/MODELO_DADOS.md).
+Entre com um dos usuários de exemplo, todos com a senha `riple123`:
+
+| Usuário | Perfil |
+|---|---|
+| `admin@exemplo.dev` | Administrador |
+| `gestor@exemplo.dev` | Gestor |
+| `paula@exemplo.dev` | Profissional |
+
+> Se o seu `apps/api/.env` foi criado antes do módulo de acesso, acrescente a linha `JWT_SECRET` que está em `apps/api/.env.example`. Sem ela a API não sobe.
+>
+> Se o seed der `spawn tsx ENOENT`, rode `npx npm@11 --prefix apps/api install`: o `tsx` entrou nas dependências junto com o seed. O modelo de dados está explicado em [docs/MODELO_DADOS.md](docs/MODELO_DADOS.md).
 
 ## Comandos
 

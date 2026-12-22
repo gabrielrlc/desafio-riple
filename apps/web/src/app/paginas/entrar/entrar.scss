@@ -1,0 +1,68 @@
+.login-wrap {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.login-art {
+  background: var(--side-bg);
+  color: #fff;
+  padding: 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  h1 {
+    font-size: 34px;
+    margin: 0 0 12px;
+  }
+
+  p {
+    color: #b9c5dd;
+    max-width: 380px;
+    line-height: 1.5;
+  }
+
+  .copy {
+    color: #8b98b3;
+  }
+}
+
+.login-form {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+
+  form {
+    width: 100%;
+    max-width: 340px;
+  }
+
+  h2 {
+    margin: 0 0 6px;
+  }
+
+  .intro {
+    margin: 0 0 20px;
+  }
+
+  input {
+    width: 100%;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 10px;
+    margin-top: 6px;
+  }
+}
+
+@media (max-width: 900px) {
+  .login-wrap {
+    grid-template-columns: 1fr;
+  }
+
+  .login-art {
+    display: none;
+  }
+}

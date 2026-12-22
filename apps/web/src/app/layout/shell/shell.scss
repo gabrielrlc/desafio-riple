@@ -1,0 +1,166 @@
+.shell {
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  min-height: 100vh;
+}
+
+.side {
+  background: var(--side-bg);
+  color: #cfd8ea;
+  display: flex;
+  flex-direction: column;
+
+  nav {
+    padding: 8px 10px;
+    flex: 1;
+  }
+
+  nav a {
+    display: block;
+    padding: 9px 12px;
+    border-radius: 6px;
+    margin-bottom: 2px;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+    }
+
+    &.active {
+      background: var(--brand);
+      color: #fff;
+      font-weight: 600;
+    }
+  }
+
+  .foot {
+    padding: 14px 20px;
+    font-size: 12px;
+    color: #8b98b3;
+  }
+}
+
+.side-brand {
+  padding: 18px 20px;
+}
+
+.area {
+  min-width: 0;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 28px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.crumb {
+  color: var(--muted);
+}
+
+.user {
+  position: relative;
+}
+
+.user-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  color: var(--text);
+  padding: 4px 6px;
+  border-radius: 8px;
+
+  &:hover {
+    background: var(--bg);
+  }
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.who {
+  text-align: left;
+  line-height: 1.2;
+
+  small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  width: 260px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(20, 30, 50, 0.12);
+  padding: 6px;
+  z-index: 10;
+
+  .menu-email {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 8px 10px 4px;
+    overflow-wrap: anywhere;
+  }
+
+  hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 6px 0;
+  }
+
+  button {
+    display: flex;
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: left;
+    font: inherit;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--text);
+
+    &:hover {
+      background: var(--bg);
+    }
+  }
+}
+
+main {
+  padding: 24px 28px 40px;
+  max-width: 1200px;
+}
+
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    display: none;
+  }
+}
