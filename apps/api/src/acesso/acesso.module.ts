@@ -10,10 +10,15 @@ import { SessaoGuard } from './sessao.guard.js';
   imports: [
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.getOrThrow<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '8h' },
-      }),
+      useFactory: (config: ConfigService) => {
+        const secret = config.get<string>('JWT_SECRET');
+        if (!secret) {
+          throw new Error(
+            'JWT_SECRET não definido. Copie a linha JWT_SECRET de apps/api/.env.example para apps/api/.env.',
+          );
+        }
+        return { secret, signOptions: { expiresIn: '8h' } };
+      },
     }),
   ],
   controllers: [AcessoController],
