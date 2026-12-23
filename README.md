@@ -142,6 +142,16 @@ Para voltar o banco ao estado do seed, rode em `apps/api`: `npx prisma migrate r
 | `npm run lint` | Lint da API |
 | `npm run test:e2e` | Testes e2e da API (precisa do banco no ar) |
 
+## Publicação
+
+O sistema publicado roda em um serviço só no Render, descrito em [render.yaml](render.yaml), com o banco Postgres no Neon.
+
+- **Um endereço para tudo:** quando existe o build da tela (`apps/web/dist/web/browser`, ou a pasta em `WEB_DIST`), a API entrega os arquivos do Angular e devolve o `index.html` para qualquer GET fora de `/api`. Em desenvolvimento esse build não existe e nada muda: a tela continua no `ng serve` com o proxy.
+- **Porta:** a API escuta em `PORT`, que o Render informa. Localmente vale `API_PORT`, e na falta dos dois, a porta 3000.
+- **Banco:** `DATABASE_URL` aponta para o Neon e é definida só no painel do Render. As migrações rodam na partida do serviço (`prisma migrate deploy`), porque o plano gratuito não tem etapa de pré-publicação. O seed foi carregado uma vez, só com dados fictícios.
+- **Chave da sessão:** o Render gera uma `JWT_SECRET` própria. A chave de exemplo do `.env.example` nunca vai para lá.
+- **Plano gratuito:** o serviço dorme depois de um tempo sem acesso e leva cerca de um minuto para acordar no primeiro acesso.
+
 ## Como o trabalho é organizado
 
 - **Spec por módulo** em [docs/specs/](docs/specs/README.md), escrita antes do código, citando as regras pelo código (ex.: `AP-05`).
