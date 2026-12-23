@@ -57,65 +57,69 @@
           <span class="badge" data-testid="previa">Prévia</span>
         }
       </h3>
-      <table class="cards faturamento">
-        <colgroup>
-          <col />
-          <col />
-          <col class="col-os" />
-          <col class="col-min" />
-          <col class="col-min" />
-          <col class="col-min" />
-          <col class="col-min" />
-          <col class="col-valor" />
-          <col class="col-valor" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">Profissional</th>
-            <th scope="col">Perfil</th>
-            <th scope="col">Ordem de serviço</th>
-            <th scope="col" class="num">Regulares</th>
-            <th scope="col" class="num">Banco</th>
-            <th scope="col" class="num">Extras</th>
-            <th scope="col" class="num">Total</th>
-            <th scope="col" class="num">Valor da hora</th>
-            <th scope="col" class="num">Valor</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (l of d.linhas; track l.pessoa.id + l.itemOsId) {
-            <tr data-testid="linha-faturamento">
-              <td data-label="Profissional">{{ l.pessoa.nome }}</td>
-              <td data-label="Perfil">{{ l.perfil }}</td>
-              <td data-label="Ordem de serviço">{{ l.os.numero }}</td>
-              <td data-label="Regulares" class="num">
-                {{ fmt.formatarMinutos(l.minutosRegulares) }}
-              </td>
-              <td data-label="Banco" class="num">{{ fmt.formatarMinutos(l.minutosBanco) }}</td>
-              <td data-label="Extras" class="num">{{ fmt.formatarMinutos(l.minutosExtra) }}</td>
-              <td data-label="Total" class="num">{{ fmt.formatarMinutos(l.minutosFaturaveis) }}</td>
-              <td data-label="Valor da hora" class="num">{{ fmt.formatarReais(l.valorHora) }}</td>
-              <td data-label="Valor" class="num">
-                <b>{{ fmt.formatarReais(l.valor) }}</b>
-              </td>
-            </tr>
-          } @empty {
+      <div class="rolagem" tabindex="0" role="region" aria-label="Linhas do faturamento">
+        <table class="cards faturamento">
+          <colgroup>
+            <col />
+            <col />
+            <col class="col-os" />
+            <col class="col-min" />
+            <col class="col-min" />
+            <col class="col-min" />
+            <col class="col-min" />
+            <col class="col-valor" />
+            <col class="col-valor" />
+          </colgroup>
+          <thead>
             <tr>
-              <td colspan="9" class="muted" data-testid="sem-horas">
-                Nenhuma hora validada neste período.
-              </td>
+              <th scope="col">Profissional</th>
+              <th scope="col">Perfil</th>
+              <th scope="col">Ordem de serviço</th>
+              <th scope="col" class="num">Regulares</th>
+              <th scope="col" class="num">Banco</th>
+              <th scope="col" class="num">Extras</th>
+              <th scope="col" class="num">Total</th>
+              <th scope="col" class="num">Valor da hora</th>
+              <th scope="col" class="num">Valor</th>
             </tr>
-          }
-          @if (d.linhas.length) {
-            <tr class="total">
-              <td colspan="8"><b>Total</b></td>
-              <td data-label="Total" class="num" data-testid="total">
-                <b>{{ fmt.formatarReais(d.valor) }}</b>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (l of d.linhas; track l.pessoa.id + l.itemOsId) {
+              <tr data-testid="linha-faturamento">
+                <td data-label="Profissional">{{ l.pessoa.nome }}</td>
+                <td data-label="Perfil">{{ l.perfil }}</td>
+                <td data-label="Ordem de serviço">{{ l.os.numero }}</td>
+                <td data-label="Regulares" class="num">
+                  {{ fmt.formatarMinutos(l.minutosRegulares) }}
+                </td>
+                <td data-label="Banco" class="num">{{ fmt.formatarMinutos(l.minutosBanco) }}</td>
+                <td data-label="Extras" class="num">{{ fmt.formatarMinutos(l.minutosExtra) }}</td>
+                <td data-label="Total" class="num">
+                  {{ fmt.formatarMinutos(l.minutosFaturaveis) }}
+                </td>
+                <td data-label="Valor da hora" class="num">{{ fmt.formatarReais(l.valorHora) }}</td>
+                <td data-label="Valor" class="num">
+                  <b>{{ fmt.formatarReais(l.valor) }}</b>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="muted" data-testid="sem-horas">
+                  Nenhuma hora validada neste período.
+                </td>
+              </tr>
+            }
+            @if (d.linhas.length) {
+              <tr class="total">
+                <td colspan="8"><b>Total</b></td>
+                <td data-label="Total" class="num" data-testid="total">
+                  <b>{{ fmt.formatarReais(d.valor) }}</b>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </section>
   }
 }

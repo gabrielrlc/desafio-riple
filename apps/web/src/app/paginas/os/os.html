@@ -11,148 +11,150 @@
 @if (carregando()) {
   <div class="card muted" data-testid="carregando">Carregando...</div>
 } @else {
-  @for (o of ordens(); track o.id) {
-    <section class="card" data-testid="card-os" [attr.data-os]="o.id">
-      <h3>
-        {{ o.numero }}
-        <span [class]="'badge ' + classeStatus(o.status)" data-testid="status-os">
-          {{ rotuloStatus(o.status) }}
-        </span>
-      </h3>
-      <p class="meta" data-testid="meta-os">
-        {{ o.contrato.fornecedor.razaoSocial }} · contrato {{ o.contrato.numero }} ·
-        {{ o.unidade.nome }} · {{ fmt.formatarData(o.inicio) }} a {{ fmt.formatarData(o.fim) }}
-      </p>
+  <div class="lista-rolagem" tabindex="0" role="region" aria-label="Ordens de serviço">
+    @for (o of ordens(); track o.id) {
+      <section class="card" data-testid="card-os" [attr.data-os]="o.id">
+        <h3>
+          {{ o.numero }}
+          <span [class]="'badge ' + classeStatus(o.status)" data-testid="status-os">
+            {{ rotuloStatus(o.status) }}
+          </span>
+        </h3>
+        <p class="meta" data-testid="meta-os">
+          {{ o.contrato.fornecedor.razaoSocial }} · contrato {{ o.contrato.numero }} ·
+          {{ o.unidade.nome }} · {{ fmt.formatarData(o.inicio) }} a {{ fmt.formatarData(o.fim) }}
+        </p>
 
-      <table class="cards" data-testid="tabela-itens-os">
-        <thead>
-          <tr>
-            <th>Perfil profissional</th>
-            <th class="col-profissionais">Profissionais</th>
-            <th class="num">Horas da OS</th>
-            <th class="num">Consumido</th>
-            <th class="num">Saldo</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (i of o.itens; track i.id) {
-            <tr [attr.data-item]="i.id">
-              <td data-label="Perfil profissional">{{ i.descricao }}</td>
-              <td data-label="Profissionais">
-                <div class="profissionais">
-                  @if (i.alocados.length) {
-                    <div data-testid="alocados">
-                      @for (a of i.alocados; track a.id) {
-                        <span class="alocado" [attr.data-alocado]="a.id">
-                          {{ a.nome }}
-                          @if (podeGerenciar() && o.status !== 'ENCERRADA') {
-                            <button
-                              type="button"
-                              class="link-remover"
-                              data-testid="btn-remover"
-                              [disabled]="ocupada() === o.id"
-                              [attr.aria-label]="'Remover ' + a.nome + ' de ' + i.descricao"
-                              (click)="desalocar(o, i, a)"
-                            >
-                              Remover
-                            </button>
-                          }
-                        </span>
-                      }
-                    </div>
-                  } @else {
-                    <span class="muted" data-testid="alocados">Nenhum profissional</span>
-                  }
-                  @if (podeGerenciar() && o.status !== 'ENCERRADA') {
-                    @let opcoes = elegiveisItem(o, i);
-                    @if (opcoes.length) {
-                      <div class="alocar">
-                        <label class="sr-only" [attr.for]="'aloc-' + i.id">
-                          Profissional para alocar em {{ i.descricao }}
-                        </label>
-                        <select
-                          [id]="'aloc-' + i.id"
-                          [value]="escolha(i.id)"
-                          (change)="escolher(i.id, $event)"
-                        >
-                          <option value="">Escolha o profissional</option>
-                          @for (p of opcoes; track p.id) {
-                            <option [value]="p.id">{{ p.nome }}</option>
-                          }
-                        </select>
-                        <button
-                          type="button"
-                          class="btn sec small"
-                          data-testid="btn-alocar"
-                          [disabled]="ocupada() === o.id"
-                          (click)="alocar(o, i)"
-                        >
-                          Alocar
-                        </button>
-                      </div>
-                    }
-                  }
-                </div>
-              </td>
-              <td data-label="Horas da OS" class="num">
-                {{ fmt.formatarMinutos(i.quantidadeMinutos) }}
-              </td>
-              <td data-label="Consumido" class="num">
-                {{ fmt.formatarMinutos(i.consumidoMinutos) }}
-              </td>
-              <td data-label="Saldo" class="num">
-                <div class="saldo">
-                  <span data-testid="saldo">{{ fmt.formatarMinutos(i.saldoMinutos) }}</span>
-                  <div class="bar" role="img" [attr.aria-label]="percentual(i) + '% consumido'">
-                    <i [class.high]="alto(i)" [style.width.%]="percentual(i)"></i>
-                  </div>
-                </div>
-              </td>
-            </tr>
-          } @empty {
+        <table class="cards" data-testid="tabela-itens-os">
+          <thead>
             <tr>
-              <td class="vazio" colspan="5">Nenhum perfil nesta OS.</td>
+              <th>Perfil profissional</th>
+              <th class="col-profissionais">Profissionais</th>
+              <th class="num">Horas da OS</th>
+              <th class="num">Consumido</th>
+              <th class="num">Saldo</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (i of o.itens; track i.id) {
+              <tr [attr.data-item]="i.id">
+                <td data-label="Perfil profissional">{{ i.descricao }}</td>
+                <td data-label="Profissionais">
+                  <div class="profissionais">
+                    @if (i.alocados.length) {
+                      <div data-testid="alocados">
+                        @for (a of i.alocados; track a.id) {
+                          <span class="alocado" [attr.data-alocado]="a.id">
+                            {{ a.nome }}
+                            @if (podeGerenciar() && o.status !== 'ENCERRADA') {
+                              <button
+                                type="button"
+                                class="link-remover"
+                                data-testid="btn-remover"
+                                [disabled]="ocupada() === o.id"
+                                [attr.aria-label]="'Remover ' + a.nome + ' de ' + i.descricao"
+                                (click)="desalocar(o, i, a)"
+                              >
+                                Remover
+                              </button>
+                            }
+                          </span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="muted" data-testid="alocados">Nenhum profissional</span>
+                    }
+                    @if (podeGerenciar() && o.status !== 'ENCERRADA') {
+                      @let opcoes = elegiveisItem(o, i);
+                      @if (opcoes.length) {
+                        <div class="alocar">
+                          <label class="sr-only" [attr.for]="'aloc-' + i.id">
+                            Profissional para alocar em {{ i.descricao }}
+                          </label>
+                          <select
+                            [id]="'aloc-' + i.id"
+                            [value]="escolha(i.id)"
+                            (change)="escolher(i.id, $event)"
+                          >
+                            <option value="">Escolha o profissional</option>
+                            @for (p of opcoes; track p.id) {
+                              <option [value]="p.id">{{ p.nome }}</option>
+                            }
+                          </select>
+                          <button
+                            type="button"
+                            class="btn sec small"
+                            data-testid="btn-alocar"
+                            [disabled]="ocupada() === o.id"
+                            (click)="alocar(o, i)"
+                          >
+                            Alocar
+                          </button>
+                        </div>
+                      }
+                    }
+                  </div>
+                </td>
+                <td data-label="Horas da OS" class="num">
+                  {{ fmt.formatarMinutos(i.quantidadeMinutos) }}
+                </td>
+                <td data-label="Consumido" class="num">
+                  {{ fmt.formatarMinutos(i.consumidoMinutos) }}
+                </td>
+                <td data-label="Saldo" class="num">
+                  <div class="saldo">
+                    <span data-testid="saldo">{{ fmt.formatarMinutos(i.saldoMinutos) }}</span>
+                    <div class="bar" role="img" [attr.aria-label]="percentual(i) + '% consumido'">
+                      <i [class.high]="alto(i)" [style.width.%]="percentual(i)"></i>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="vazio" colspan="5">Nenhum perfil nesta OS.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
 
-      @if (podeGerenciar() && acoesStatus(o.status).length) {
-        <div class="row botoes" data-testid="acoes-status">
-          @for (a of acoesStatus(o.status); track a.para) {
-            <button
-              type="button"
-              class="btn small"
-              [class.sec]="a.para !== 'ENCERRADA'"
-              [class.danger]="a.para === 'ENCERRADA'"
-              [disabled]="ocupada() === o.id"
-              (click)="mudarStatus(o, a)"
-            >
-              {{ a.rotulo }}
-            </button>
-          }
-        </div>
-      }
-
-      @if (avisoOs(); as ao) {
-        @if (ao.osId === o.id) {
-          <div
-            class="msg aviso-os"
-            [class.ok]="ao.aviso.tipo === 'ok'"
-            [class.err]="ao.aviso.tipo === 'err'"
-            role="status"
-            data-testid="aviso-os"
-          >
-            {{ ao.aviso.texto }}
+        @if (podeGerenciar() && acoesStatus(o.status).length) {
+          <div class="row botoes" data-testid="acoes-status">
+            @for (a of acoesStatus(o.status); track a.para) {
+              <button
+                type="button"
+                class="btn small"
+                [class.sec]="a.para !== 'ENCERRADA'"
+                [class.danger]="a.para === 'ENCERRADA'"
+                [disabled]="ocupada() === o.id"
+                (click)="mudarStatus(o, a)"
+              >
+                {{ a.rotulo }}
+              </button>
+            }
           </div>
         }
+
+        @if (avisoOs(); as ao) {
+          @if (ao.osId === o.id) {
+            <div
+              class="msg aviso-os"
+              [class.ok]="ao.aviso.tipo === 'ok'"
+              [class.err]="ao.aviso.tipo === 'err'"
+              role="status"
+              data-testid="aviso-os"
+            >
+              {{ ao.aviso.texto }}
+            </div>
+          }
+        }
+      </section>
+    } @empty {
+      @if (!erroLista()) {
+        <div class="card muted" data-testid="lista-vazia">Nenhuma ordem de serviço ainda.</div>
       }
-    </section>
-  } @empty {
-    @if (!erroLista()) {
-      <div class="card muted" data-testid="lista-vazia">Nenhuma ordem de serviço ainda.</div>
     }
-  }
+  </div>
 }
 
 @if (podeGerenciar()) {

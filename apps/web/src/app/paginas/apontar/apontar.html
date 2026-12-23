@@ -107,23 +107,25 @@
 
   <section class="card" aria-labelledby="titulo-saldo">
     <h3 id="titulo-saldo">Saldo disponível</h3>
-    <table class="cards" data-testid="tabela-saldo">
-      <thead>
-        <tr>
-          <th>Ordem de serviço</th>
-          <th>Perfil</th>
-          <th class="num">Saldo</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (o of opcoes(); track o.itemOsId) {
+    <div class="rolagem" tabindex="0" role="region" aria-label="Saldo disponível">
+      <table class="cards" data-testid="tabela-saldo">
+        <thead>
           <tr>
-            <td data-label="Ordem de serviço">{{ o.os.numero }}</td>
-            <td data-label="Perfil">{{ o.perfil }}</td>
-            <td data-label="Saldo" class="num">{{ fmt.formatarMinutos(o.saldoMinutos) }}</td>
+            <th>Ordem de serviço</th>
+            <th>Perfil</th>
+            <th class="num">Saldo</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (o of opcoes(); track o.itemOsId) {
+            <tr>
+              <td data-label="Ordem de serviço">{{ o.os.numero }}</td>
+              <td data-label="Perfil">{{ o.perfil }}</td>
+              <td data-label="Saldo" class="num">{{ fmt.formatarMinutos(o.saldoMinutos) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </section>
 }

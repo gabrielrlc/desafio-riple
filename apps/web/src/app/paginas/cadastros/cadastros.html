@@ -13,34 +13,36 @@
 @if (tela() === 'fornecedores') {
   <section class="card" aria-labelledby="titulo-fornecedores">
     <h3 id="titulo-fornecedores">Fornecedores cadastrados</h3>
-    <table class="cards" data-testid="tabela-fornecedores">
-      <thead>
-        <tr>
-          <th>Razão social</th>
-          <th>CNPJ</th>
-          <th class="num">Contratos</th>
-          <th class="col-situacao">Situação</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (f of fornecedores(); track f.id) {
+    <div class="rolagem" tabindex="0" role="region" aria-label="Fornecedores cadastrados">
+      <table class="cards" data-testid="tabela-fornecedores">
+        <thead>
           <tr>
-            <td data-label="Razão social">{{ f.razaoSocial }}</td>
-            <td data-label="CNPJ">{{ fmt.formatarCnpj(f.cnpj) }}</td>
-            <td data-label="Contratos" class="num">{{ contratosDo(f) }}</td>
-            <td data-label="Situação">
-              <span class="badge" [class.ok]="f.ativo">{{ f.ativo ? 'Ativo' : 'Inativo' }}</span>
-            </td>
+            <th>Razão social</th>
+            <th>CNPJ</th>
+            <th class="num">Contratos</th>
+            <th class="col-situacao">Situação</th>
           </tr>
-        } @empty {
-          <tr>
-            <td class="vazio" colspan="4">
-              {{ carregando() ? 'Carregando...' : 'Nenhum fornecedor cadastrado.' }}
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (f of fornecedores(); track f.id) {
+            <tr>
+              <td data-label="Razão social">{{ f.razaoSocial }}</td>
+              <td data-label="CNPJ">{{ fmt.formatarCnpj(f.cnpj) }}</td>
+              <td data-label="Contratos" class="num">{{ contratosDo(f) }}</td>
+              <td data-label="Situação">
+                <span class="badge" [class.ok]="f.ativo">{{ f.ativo ? 'Ativo' : 'Inativo' }}</span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="vazio" colspan="4">
+                {{ carregando() ? 'Carregando...' : 'Nenhum fornecedor cadastrado.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section class="card" aria-labelledby="titulo-novo-fornecedor">
@@ -85,52 +87,55 @@
     }
   </section>
 } @else {
-  @for (c of contratos(); track c.id) {
-    <section class="card" data-testid="card-contrato">
-      <h3>
-        {{ c.numero }}
-        @if (!c.ativo) {
-          <span class="badge">Inativo</span>
-        }
-      </h3>
-      <p class="meta">
-        {{ c.fornecedor.razaoSocial }} · vigência de {{ fmt.formatarData(c.inicio) }} a
-        {{ fmt.formatarData(c.fim) }} · hora extra a {{ c.percentualEfetivo }}% · capacidade
-        {{ fmt.formatarMinutos(c.capacidadeMinutos) }} · valor {{ fmt.formatarReais(c.valorTotal) }}
-      </p>
-      @if (c.objeto) {
-        <p class="meta">{{ c.objeto }}</p>
-      }
-      <table class="cards">
-        <thead>
-          <tr>
-            <th>Perfil profissional</th>
-            <th class="num">Horas contratadas</th>
-            <th class="num">Reservadas em OS</th>
-            <th class="num">Disponíveis</th>
-            <th class="num">Valor da hora</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (i of c.itens; track i.id) {
-            <tr>
-              <td data-label="Perfil profissional">{{ i.descricao }}</td>
-              <td class="num" data-label="Horas contratadas">
-                {{ fmt.formatarMinutos(i.quantidadeMinutos) }}
-              </td>
-              <td class="num" data-label="Reservadas em OS">
-                {{ fmt.formatarMinutos(i.reservadoMinutos) }}
-              </td>
-              <td class="num" data-label="Disponíveis">
-                {{ fmt.formatarMinutos(i.disponivelMinutos) }}
-              </td>
-              <td class="num" data-label="Valor da hora">{{ fmt.formatarReais(i.valorHora) }}</td>
-            </tr>
+  <div class="lista-rolagem" tabindex="0" role="region" aria-label="Contratos cadastrados">
+    @for (c of contratos(); track c.id) {
+      <section class="card" data-testid="card-contrato">
+        <h3>
+          {{ c.numero }}
+          @if (!c.ativo) {
+            <span class="badge">Inativo</span>
           }
-        </tbody>
-      </table>
-    </section>
-  }
+        </h3>
+        <p class="meta">
+          {{ c.fornecedor.razaoSocial }} · vigência de {{ fmt.formatarData(c.inicio) }} a
+          {{ fmt.formatarData(c.fim) }} · hora extra a {{ c.percentualEfetivo }}% · capacidade
+          {{ fmt.formatarMinutos(c.capacidadeMinutos) }} · valor
+          {{ fmt.formatarReais(c.valorTotal) }}
+        </p>
+        @if (c.objeto) {
+          <p class="meta">{{ c.objeto }}</p>
+        }
+        <table class="cards">
+          <thead>
+            <tr>
+              <th>Perfil profissional</th>
+              <th class="num">Horas contratadas</th>
+              <th class="num">Reservadas em OS</th>
+              <th class="num">Disponíveis</th>
+              <th class="num">Valor da hora</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of c.itens; track i.id) {
+              <tr>
+                <td data-label="Perfil profissional">{{ i.descricao }}</td>
+                <td class="num" data-label="Horas contratadas">
+                  {{ fmt.formatarMinutos(i.quantidadeMinutos) }}
+                </td>
+                <td class="num" data-label="Reservadas em OS">
+                  {{ fmt.formatarMinutos(i.reservadoMinutos) }}
+                </td>
+                <td class="num" data-label="Disponíveis">
+                  {{ fmt.formatarMinutos(i.disponivelMinutos) }}
+                </td>
+                <td class="num" data-label="Valor da hora">{{ fmt.formatarReais(i.valorHora) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+  </div>
 
   <section class="card" aria-labelledby="titulo-novo-contrato">
     <h3 id="titulo-novo-contrato">Novo contrato</h3>

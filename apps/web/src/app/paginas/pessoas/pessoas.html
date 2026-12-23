@@ -7,36 +7,38 @@
 
 <section class="card" aria-labelledby="titulo-pessoas">
   <h3 id="titulo-pessoas">Pessoas cadastradas</h3>
-  <table class="cards" data-testid="tabela-pessoas">
-    <thead>
-      <tr>
-        <th>Nome</th>
-        <th>E-mail</th>
-        <th>Perfis</th>
-        <th>Unidade ou fornecedor</th>
-        <th class="col-situacao">Situação</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (p of pessoas(); track p.id) {
+  <div class="rolagem" tabindex="0" role="region" aria-label="Pessoas cadastradas">
+    <table class="cards" data-testid="tabela-pessoas">
+      <thead>
         <tr>
-          <td data-label="Nome">{{ p.nome }}</td>
-          <td data-label="E-mail">{{ p.email }}</td>
-          <td data-label="Perfis">{{ rotulos(p.perfis) }}</td>
-          <td data-label="Unidade ou fornecedor">{{ vinculo(p) }}</td>
-          <td data-label="Situação">
-            <span class="badge" [class.ok]="p.ativo">{{ p.ativo ? 'Ativa' : 'Inativa' }}</span>
-          </td>
+          <th>Nome</th>
+          <th>E-mail</th>
+          <th>Perfis</th>
+          <th>Unidade ou fornecedor</th>
+          <th class="col-situacao">Situação</th>
         </tr>
-      } @empty {
-        <tr>
-          <td class="vazio" colspan="5">
-            {{ carregando() ? 'Carregando...' : 'Nenhuma pessoa cadastrada.' }}
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        @for (p of pessoas(); track p.id) {
+          <tr>
+            <td data-label="Nome">{{ p.nome }}</td>
+            <td data-label="E-mail">{{ p.email }}</td>
+            <td data-label="Perfis">{{ rotulos(p.perfis) }}</td>
+            <td data-label="Unidade ou fornecedor">{{ vinculo(p) }}</td>
+            <td data-label="Situação">
+              <span class="badge" [class.ok]="p.ativo">{{ p.ativo ? 'Ativa' : 'Inativa' }}</span>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="vazio" colspan="5">
+              {{ carregando() ? 'Carregando...' : 'Nenhuma pessoa cadastrada.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <section class="card" aria-labelledby="titulo-nova-pessoa">
