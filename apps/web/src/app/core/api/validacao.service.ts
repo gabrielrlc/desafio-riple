@@ -8,6 +8,11 @@ import { DataIso } from './cadastros.service';
 
 export interface ApontamentoParaValidar extends Apontamento {
   pessoa: { id: string; nome: string };
+  /** Quem validou ou recusou, e quando (P7). */
+  avaliadoPor: { id: string; nome: string } | null;
+  avaliadoEm: string | null;
+  /** P8: período da data; fechado deixa a linha só para consulta. */
+  periodo: { id: string; nome: string; fechado: boolean } | null;
   /** Percentual gravado (validado) ou o atual do contrato (pendente). */
   percentualExtra: number;
   /** Total a faturar: gravado no validado; previsto no pendente (D24). */
@@ -17,6 +22,7 @@ export interface ApontamentoParaValidar extends Apontamento {
 export interface ListaValidacao {
   pendentes: ApontamentoParaValidar[];
   validados: ApontamentoParaValidar[];
+  recusados: ApontamentoParaValidar[];
 }
 
 export interface OpcaoAjuste {
@@ -56,6 +62,10 @@ export class ValidacaoService {
 
   desfazer(id: string): Observable<Apontamento> {
     return this.http.post<Apontamento>(`/api/validacao/${id}/desfazer`, {});
+  }
+
+  desfazerRecusa(id: string): Observable<Apontamento> {
+    return this.http.post<Apontamento>(`/api/validacao/${id}/desfazer-recusa`, {});
   }
 
   ajustar(id: string, dados: Ajuste): Observable<Apontamento> {

@@ -42,6 +42,7 @@ function apontamento(id: string, extra: Partial<Apontamento> = {}): Apontamento 
     status: 'ENVIADO',
     motivoRejeicao: null,
     justificativaAjuste: null,
+    recusaDesfeita: false,
     minutosAlmoco: 60,
     minutosTrabalhados: 510,
     minutosRegulares: 480,

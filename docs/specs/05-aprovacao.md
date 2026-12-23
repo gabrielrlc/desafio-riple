@@ -1,6 +1,6 @@
 # 05 - Aprovação (validação de horas)
 
-**Issue:** #5 · **Protótipo:** https://riple-do-zero.vercel.app/prototipo/v5/index.html (Gestor ou Administrador, tela "Validação de horas")
+**Issue:** #5 · **Protótipo:** https://riple-do-zero.vercel.app/prototipo/v7/index.html (Gestor ou Administrador, tela "Validação de horas")
 
 ## Objetivo
 
@@ -20,9 +20,17 @@ A gestão confere as horas enviadas pelos profissionais das OS que ela gerencia:
 ## Decisões que valem aqui
 
 - D24 e D25: ao validar, a extra é multiplicada pelo percentual do contrato e o total a faturar fica gravado (regulares + banco + extra x percentual). O gestor da OS aprova a extra ao validar; o sistema sugere a divisão e o gestor aceita.
-- D40: o recusado é final; não volta ao profissional.
+- D40: o recusado não volta ao profissional. Desde P9, a gestão pode desfazer a recusa (ver abaixo).
 - P5 (sessão de 22/12): o gestor edita o apontamento com justificativa; Devolver virou Recusar.
 - P3 e D42: o administrador tem a mesma tela, com todas as unidades.
+
+## Pedidos da sessão de 23/12 (P7 a P10, decisão D62)
+
+- **P7, abas:** a tela tem três abas, Aguardando validação, Validados e Recusados, cada uma com a contagem. Os recusados mostram o motivo, quem recusou e quando.
+- **P8, todos os períodos:** Validados e Recusados trazem os apontamentos de todos os períodos, inclusive os fechados. A linha de período fechado fica só para consulta ("Período fechado: só consulta"), sem Editar, Desfazer nem Desfazer recusa.
+- **P9, desfazer a recusa:** o recusado volta a aguardar validação. Não pede justificativa e só vale com o período da data aberto. Como as horas tinham voltado ao saldo, valem de novo as checagens do registro (saldo, limite do dia, horário que coincide, OS ativa e vigente), sem contar o próprio apontamento. Se uma falhar, a recusa continua e a mensagem diz o motivo. O motivo e quem recusou são apagados, e o profissional vê em Meus apontamentos "A gestão desfez a recusa".
+- **P10, filtros:** data de e até, profissional, OS e período, combináveis, valendo para as três abas. Os filtros rodam na tela, sobre a lista que a API já limita às OS que a pessoa gerencia; a filtragem no servidor fica para quando o volume pedir.
+- O indicador "Próximo a fechar" continua só informativo (D63 desfeita).
 
 ## Assumido nesta entrega (vira decisão)
 
@@ -44,11 +52,12 @@ A gestão confere as horas enviadas pelos profissionais das OS que ela gerencia:
 
 | Método e rota | Quem | Corpo | Resposta |
 |---|---|---|---|
-| `GET /api/validacao` | Admin, Gestor | | `{ pendentes: [...], validados: [...] }` das OS visíveis; validados só de período aberto |
+| `GET /api/validacao` | Admin, Gestor | | `{ pendentes, validados, recusados }` das OS visíveis, de todos os períodos; cada linha traz `periodo { id, nome, fechado }` e `avaliadoPor`, `avaliadoEm` |
 | `GET /api/validacao/:id/opcoes` | Admin, Gestor | | perfis em que o dono pode estar (para a edição) |
 | `POST /api/validacao/validar` | Admin, Gestor | `{ ids: string[] }` | `200` lista validada |
 | `POST /api/validacao/:id/recusar` | Admin, Gestor | `{ motivo }` | `200` apontamento |
 | `POST /api/validacao/:id/desfazer` | Admin, Gestor | | `200` apontamento |
+| `POST /api/validacao/:id/desfazer-recusa` | Admin, Gestor | | `200` apontamento, de volta a aguardar (P9) |
 | `PUT /api/validacao/:id` | Admin, Gestor | `{ itemOsId, data, entrada, saida, descricao, justificativa }` | `200` apontamento |
 
 Mensagens:
@@ -59,6 +68,8 @@ Mensagens:
 - "Só é possível recusar apontamento aguardando validação."
 - "Este apontamento já foi validado ou recusado." (validar o que não aguarda)
 - "Só é possível desfazer um apontamento validado."
+- "Só é possível desfazer a recusa de um apontamento recusado." (P9)
+- "Não foi possível desfazer a recusa: " seguido da mensagem do registro (P9)
 - "Só é possível ajustar apontamento aguardando validação ou validado."
 - "Esta data pertence a um período já fechado."
 - As do registro, com "do mesmo profissional" no horário que coincide.
@@ -89,3 +100,16 @@ Mensagens:
 - Validado editado continua validado, com o total a faturar recalculado.
 - Horário que coincide com outro apontamento do mesmo profissional no dia é recusado; o próprio apontamento não conta.
 - Saldo: o próprio apontamento não conta como consumo ao conferir.
+
+### P7 e P8: abas e períodos
+- A lista traz o recusado com motivo e quem recusou, e o validado de período fechado marcado como fechado.
+
+### P9: desfazer a recusa
+- Recusado de período aberto volta a aguardar, sem motivo e com "recusa desfeita".
+- Recusado de período fechado: recusado com "Esta data pertence a um período já fechado.".
+- Sem saldo no perfil: a recusa continua, com a mensagem do saldo.
+- Horário que coincide com outro apontamento do profissional no dia: a recusa continua.
+- Desfazer a recusa de um pendente: recusado com a mensagem.
+
+### P10: filtros
+- Data de e até, profissional, OS e período se combinam e valem nas três abas; "Limpar filtros" volta a mostrar tudo.

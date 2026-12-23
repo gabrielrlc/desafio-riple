@@ -74,6 +74,9 @@
                   @if (a.status === 'REJEITADO' && a.motivoRejeicao) {
                     <div class="hint" data-testid="motivo">Motivo: {{ a.motivoRejeicao }}</div>
                   }
+                  @if (a.recusaDesfeita && a.status !== 'REJEITADO') {
+                    <div class="hint" data-testid="recusa-desfeita">A gestão desfez a recusa</div>
+                  }
                   @if (a.justificativaAjuste) {
                     <div class="hint" data-testid="ajuste">
                       Ajustado pela gestão: {{ a.justificativaAjuste }}

@@ -35,6 +35,8 @@ export interface Apontamento {
   motivoRejeicao: string | null;
   /** P5: justificativa do último ajuste feito pela gestão. */
   justificativaAjuste: string | null;
+  /** P9: a gestão desfez a recusa deste apontamento. */
+  recusaDesfeita: boolean;
   /** Tempo sempre em minutos inteiros. */
   minutosAlmoco: number;
   minutosTrabalhados: number;

@@ -3,6 +3,7 @@ import {
   horasAFaturar,
   motivoParaNaoAjustar,
   motivoParaNaoDesfazer,
+  motivoParaNaoDesfazerRecusa,
   motivoParaNaoRecusar,
   motivoParaNaoValidar,
 } from './validacao.js';
@@ -71,6 +72,26 @@ describe('APR-04 desfazer', () => {
     expect(motivoParaNaoDesfazer('ENVIADO', 'ABERTO')).toBe(
       'Só é possível desfazer um apontamento validado.',
     );
+  });
+});
+
+describe('P9 desfazer a recusa', () => {
+  it('P9: recusado de período aberto pode voltar a aguardar', () => {
+    expect(motivoParaNaoDesfazerRecusa('REJEITADO', 'ABERTO')).toBeNull();
+  });
+
+  it('P9: período fechado não desfaz a recusa', () => {
+    expect(motivoParaNaoDesfazerRecusa('REJEITADO', 'FECHADO')).toBe(
+      'Esta data pertence a um período já fechado.',
+    );
+  });
+
+  it('P9: só o recusado tem a recusa desfeita', () => {
+    for (const status of ['ENVIADO', 'VALIDADO'] as const) {
+      expect(motivoParaNaoDesfazerRecusa(status, 'ABERTO')).toBe(
+        'Só é possível desfazer a recusa de um apontamento recusado.',
+      );
+    }
   });
 });
 

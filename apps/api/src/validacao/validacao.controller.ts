@@ -59,6 +59,16 @@ export class ValidacaoController {
     return this.validacao.desfazer(usuario, id);
   }
 
+  /** P9 */
+  @HttpCode(200)
+  @Post(':id/desfazer-recusa')
+  desfazerRecusa(
+    @UsuarioAtual() usuario: UsuarioSessao,
+    @Param('id') id: string,
+  ) {
+    return this.validacao.desfazerRecusa(usuario, id);
+  }
+
   /** P5 */
   @Put(':id')
   ajustar(
