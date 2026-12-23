@@ -1,10 +1,26 @@
 # Desafio Riple
 
-Reconstrução do Riple do zero: plataforma de apontamento de horas de terceirizados, ordens de serviço, cotas de esforço, esteira de aprovação e faturamento de fornecedores.
+Reconstrução do Riple do zero: plataforma de apontamento de horas de terceirizados, ordens de serviço, esteira de aprovação e faturamento de fornecedores.
 
 O Riple original é a referência de **produto** (o usuário consegue fazer o mesmo trabalho). Nenhum código dele é copiado ou adaptado aqui.
 
-**Site do projeto e protótipos:** https://riple-do-zero.vercel.app
+**Site do projeto e protótipos:** https://riple-do-zero.vercel.app (o protótipo mais recente é a v6)
+
+## O que o sistema faz
+
+O fluxo completo, de ponta a ponta, em sete módulos:
+
+| Módulo | Quem usa | O que faz |
+|---|---|---|
+| Acesso | Todos | Login com e-mail e senha (simulado, sem Keycloak) e menu por perfil |
+| Cadastros | Administrador | Fornecedores, contratos (com percentual de hora extra) e pessoas |
+| Ordens de serviço | Gestor e administrador | Abrir OS por horas, reservar horas por perfil, alocar e remover profissionais |
+| Apontamento | Profissional | Registrar horas com divisão automática em regular, banco e extra; consultar os próprios apontamentos |
+| Validação | Gestor e administrador | Validar (um a um ou em lote), editar com justificativa, recusar com motivo e desfazer |
+| Períodos | Administrador | Criar, fechar e reabrir o ciclo de faturamento; o fechamento congela horas e valores |
+| Faturamento | Gestor e administrador | Prévia do período aberto e relatório congelado do período fechado, por pessoa e perfil |
+
+Inclui os pedidos da sessão com o cliente de 22/12 (P1 a P6), o visual da v6 em todas as telas, layout de celular e tablet e listas com rolagem. O que ficou fora (OS por pontos de função, cotas de esforço, documentos e SEI, notificações) está em [docs/PRIORIDADES.md](docs/PRIORIDADES.md) e no documento de acompanhamento.
 
 ## Stack
 
@@ -18,7 +34,7 @@ O Riple original é a referência de **produto** (o usuário consegue fazer o me
 
 ### Por que PostgreSQL + Prisma
 
-- **O domínio é relacional e transacional.** Fornecedor, contrato, item de contrato, ordem de serviço, colaborador, apontamento, cota e período de faturamento se ligam por chaves estrangeiras, e as operações que importam (descontar saldo de uma cota, aprovar um lote de horas, fechar um período) precisam de transação e de restrições no banco, não só na aplicação.
+- **O domínio é relacional e transacional.** Fornecedor, contrato, ordem de serviço, perfil reservado na OS, profissional alocado, apontamento e período de faturamento se ligam por chaves estrangeiras, e as operações que importam (descontar o saldo da OS, validar um lote de horas, fechar um período) precisam de transação e de restrições no banco, não só na aplicação.
 - **Horas e saldos pedem `numeric` exato.** O Postgres guarda decimal sem erro de ponto flutuante, o que evita diferença de arredondamento em soma de horas e em faturamento.
 - **Mesma família do Riple original**, que roda em Postgres: facilita comparar comportamento quando uma regra for levantada.
 - **Prisma** dá schema declarativo num arquivo só, migrations versionadas e tipos TypeScript gerados a partir do schema, o que encurta o caminho do modelo ao endpoint numa semana de prazo. A alternativa considerada foi TypeORM; Prisma ganhou pela tipagem das consultas e pelo fluxo de migration mais simples.
@@ -29,19 +45,29 @@ O Riple original é a referência de **produto** (o usuário consegue fazer o me
 desafio-riple/
   apps/
     api/              NestJS
-      prisma/         schema.prisma e migrations
+      prisma/         schema.prisma, migrations, seed.ts e seed-ampliado.ts
       src/
+        acesso/       login, JWT e perfis
+        cadastros/    fornecedores, contratos e pessoas
+        os/           ordens de serviço, perfis e alocação
+        apontamento/  registro de horas e cálculo da divisão
+        validacao/    validar, editar, recusar e desfazer
+        periodos/     criar, fechar e reabrir o ciclo
+        faturamento/  prévia e relatório congelado
         prisma/       PrismaService (cliente único)
         health/       GET /api/health (confere o banco)
       test/           testes e2e (precisam do banco no ar)
     web/              Angular
       src/app/
         core/api/     serviços HTTP
+        core/acesso/  sessão, guardas de rota e perfis
+        core/ui/      componentes compartilhados (etiquetas de banco e extra)
+        layout/       casca com o menu lateral
         paginas/      telas, uma pasta por rota
       proxy.conf.json /api -> http://localhost:3000
   docs/
     MODELO_DADOS.md     modelo de dados, escolhas e simplificações
-    specs/              uma spec curta por módulo, escrita antes do código
+    specs/              uma spec por módulo (01 a 07), escrita antes do código
     REGRAS_NEGOCIO.md   regras com fonte (exportadas do documento na entrega)
     PRIORIDADES.md      escopo e cortes (exportados do documento na entrega)
     USO_DO_AGENTE.md    uso do agente (exportado do documento na entrega)
@@ -86,7 +112,7 @@ Entre com um dos usuários de exemplo, todos com a senha `riple123`:
 | `ana.ribeiro@exemplo.dev` | Profissional (Alfa Tecnologia) |
 | `bruno.castro@exemplo.dev` | Profissional (Alfa Tecnologia) |
 
-São as mesmas pessoas e os mesmos números do protótipo v4. Quem já rodou o seed antes pode rodar de novo: as contas antigas são atualizadas para as novas.
+São as mesmas pessoas do protótipo. Quem já rodou o seed antes pode rodar de novo: as contas antigas são atualizadas para as novas.
 
 O seed também traz dados para testar com volume e em todas as situações (`apps/api/prisma/seed-ampliado.ts`): 8 fornecedores (um inativo), 10 contratos, 15 OS (ativas, suspensas, encerradas, sem saldo, quase sem saldo e sem ninguém alocado), 30 pessoas (duas inativas) e cerca de 160 apontamentos validados, recusados, ajustados pela gestão, com banco e com extra. O período Outubro/Novembro 2026 já vem fechado, e os apontamentos aguardando validação ficam no período atual, para o roteiro da demo continuar igual. Outros usuários úteis, com a mesma senha:
 
@@ -113,6 +139,7 @@ Para voltar o banco ao estado do seed, rode em `apps/api`: `npx prisma migrate r
 | `npm run dev` | API e front juntos, com recarga |
 | `npm run build` | Build da API e do front |
 | `npm test` | Testes unitários da API e do front |
+| `npm run lint` | Lint da API |
 | `npm run test:e2e` | Testes e2e da API (precisa do banco no ar) |
 
 ## Como o trabalho é organizado
