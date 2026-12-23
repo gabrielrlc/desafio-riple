@@ -5,11 +5,15 @@ table.faturamento {
   }
 
   .col-min {
-    width: 78px;
+    width: 88px;
   }
 
   .col-valor {
-    width: 104px;
+    width: 124px;
+  }
+
+  .col-div {
+    width: 16%;
   }
 }
 
@@ -23,7 +27,7 @@ table.faturamento {
 
 .kpi-badge {
   display: block;
-  margin-top: 8px;
+  margin: 8px 0 6px;
   font-size: 16px;
 
   /* O .kpi span global vira bloco; o selo continua do tamanho do texto. */
@@ -33,7 +37,7 @@ table.faturamento {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   tr.total td:first-child {
     display: none;
   }

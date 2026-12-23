@@ -87,6 +87,21 @@ export class Os {
   protected readonly contratos = signal<Contrato[]>([]);
   /** P3: o administrador vê as OS de todas as unidades. */
   protected readonly ehAdmin = computed(() => this.sessao.perfis().includes('ADMIN'));
+
+  protected readonly resumo = computed(() => {
+    const lista = this.ordens();
+    const reservado = lista.reduce((t, o) => t + o.capacidadeMinutos, 0);
+    const consumido = lista.reduce((t, o) => t + o.consumidoMinutos, 0);
+    const saldo = lista.reduce((t, o) => t + o.saldoMinutos, 0);
+    return {
+      total: lista.length,
+      ativas: lista.filter((o) => o.status === 'ATIVA').length,
+      reservado,
+      consumido,
+      saldo,
+      percentualSaldo: reservado ? Math.round((saldo / reservado) * 100) : 0,
+    };
+  });
   protected readonly unidades = signal<Unidade[]>([]);
   protected readonly pessoas = signal<Pessoa[]>([]);
   protected readonly contratosAtivos = computed(() => this.contratos().filter((c) => c.ativo));

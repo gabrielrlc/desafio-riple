@@ -74,9 +74,21 @@ export class Pessoas {
     this.carregar();
   }
 
-  protected rotulos(perfis: readonly Perfil[]): string {
-    return perfis.map(rotuloPerfil).join(', ');
+  protected rotulo(perfil: Perfil): string {
+    return rotuloPerfil(perfil);
   }
+
+  protected readonly resumo = computed(() => {
+    const lista = this.pessoas();
+    const com = (perfil: Perfil) => lista.filter((p) => p.perfis.includes(perfil)).length;
+    return {
+      total: lista.length,
+      ativas: lista.filter((p) => p.ativo).length,
+      profissionais: com('ATE'),
+      gestores: com('GESTOR'),
+      admins: com('ADMIN'),
+    };
+  });
 
   protected vinculo(p: Pessoa): string {
     const partes = [p.unidade?.nome, p.fornecedor?.razaoSocial].filter(Boolean);

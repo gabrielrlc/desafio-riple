@@ -37,20 +37,28 @@
             <span class="badge info">Aberto</span>
           }
         </b>
+        <small data-testid="kpi-situacao-contexto">{{
+          d.periodo.status === 'FECHADO' ? 'valores congelados' : 'prévia, ainda pode mudar'
+        }}</small>
       </div>
       <div class="kpi">
         <span>Horas computadas</span
-        ><b data-testid="kpi-horas">{{ fmt.formatarMinutos(d.minutos) }}</b>
+        ><b data-testid="kpi-horas">{{ fmt.formatarMinutos(d.minutos) }}</b
+        ><small>extra já multiplicada</small>
       </div>
       <div class="kpi">
-        <span>Profissionais</span><b data-testid="kpi-profissionais">{{ d.profissionais }}</b>
+        <span>Profissionais</span><b data-testid="kpi-profissionais">{{ d.profissionais }}</b
+        ><small data-testid="kpi-linhas">{{ d.linhas.length }} linha(s) de faturamento</small>
       </div>
       <div class="kpi">
-        <span>Valor total</span><b data-testid="kpi-valor">{{ fmt.formatarReais(d.valor) }}</b>
+        <span>Valor total</span><b data-testid="kpi-valor">{{ fmt.formatarReais(d.valor) }}</b
+        ><small data-testid="kpi-vigencia"
+          >{{ fmt.formatarData(d.periodo.inicio) }} a {{ fmt.formatarData(d.periodo.fim) }}</small
+        >
       </div>
     </div>
 
-    <section class="card" aria-labelledby="titulo-periodo">
+    <section class="card tabela" aria-labelledby="titulo-periodo">
       <h3 id="titulo-periodo">
         {{ d.periodo.nome }}
         @if (d.periodo.status === 'ABERTO') {
@@ -64,8 +72,7 @@
             <col />
             <col class="col-os" />
             <col class="col-min" />
-            <col class="col-min" />
-            <col class="col-min" />
+            <col class="col-div" />
             <col class="col-min" />
             <col class="col-valor" />
             <col class="col-valor" />
@@ -76,8 +83,7 @@
               <th scope="col">Perfil</th>
               <th scope="col">Ordem de serviço</th>
               <th scope="col" class="num">Regulares</th>
-              <th scope="col" class="num">Banco</th>
-              <th scope="col" class="num">Extras</th>
+              <th scope="col">Divisão</th>
               <th scope="col" class="num">Total</th>
               <th scope="col" class="num">Valor da hora</th>
               <th scope="col" class="num">Valor</th>
@@ -86,14 +92,17 @@
           <tbody>
             @for (l of d.linhas; track l.pessoa.id + l.itemOsId) {
               <tr data-testid="linha-faturamento">
-                <td data-label="Profissional">{{ l.pessoa.nome }}</td>
+                <td data-label="Profissional">
+                  <span class="nome-linha">{{ l.pessoa.nome }}</span>
+                </td>
                 <td data-label="Perfil">{{ l.perfil }}</td>
                 <td data-label="Ordem de serviço">{{ l.os.numero }}</td>
                 <td data-label="Regulares" class="num">
                   {{ fmt.formatarMinutos(l.minutosRegulares) }}
                 </td>
-                <td data-label="Banco" class="num">{{ fmt.formatarMinutos(l.minutosBanco) }}</td>
-                <td data-label="Extras" class="num">{{ fmt.formatarMinutos(l.minutosExtra) }}</td>
+                <td data-label="Divisão">
+                  <app-divisao [banco]="l.minutosBanco" [extra]="l.minutosExtra" />
+                </td>
                 <td data-label="Total" class="num">
                   {{ fmt.formatarMinutos(l.minutosFaturaveis) }}
                 </td>
@@ -104,14 +113,14 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="9" class="muted" data-testid="sem-horas">
+                <td colspan="8" class="muted" data-testid="sem-horas">
                   Nenhuma hora validada neste período.
                 </td>
               </tr>
             }
             @if (d.linhas.length) {
               <tr class="total">
-                <td colspan="8"><b>Total</b></td>
+                <td colspan="7"><b>Total</b></td>
                 <td data-label="Total" class="num" data-testid="total">
                   <b>{{ fmt.formatarReais(d.valor) }}</b>
                 </td>

@@ -9,19 +9,22 @@ import {
   OpcaoAjuste,
   ValidacaoService,
 } from '../../core/api/validacao.service';
+import { Periodo, PeriodosService } from '../../core/api/periodos.service';
 import { calcularQuadro, hojeEmSaoPaulo } from '../../core/apontamento/calculo';
 import { formatarData, formatarMinutos } from '../../core/formato';
+import { Divisao } from '../../core/ui/divisao';
 
 /** APR-01 a APR-05 e P5: a gestão valida, ajusta, recusa e desfaz. */
 @Component({
   selector: 'app-validacao',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Divisao],
   templateUrl: './validacao.html',
   styleUrl: './validacao.scss',
 })
 export class Validacao {
   private readonly api = inject(ValidacaoService);
   private readonly sessao = inject(SessaoService);
+  private readonly periodosApi = inject(PeriodosService);
 
   protected readonly fmt = { formatarData, formatarMinutos };
   protected readonly hoje = hojeEmSaoPaulo();
@@ -43,9 +46,18 @@ export class Validacao {
   protected readonly totalAguardando = computed(() =>
     this.pendentes().reduce((s, a) => s + a.minutosAFaturar, 0),
   );
-  protected readonly comExtraOuBanco = computed(
-    () => this.pendentes().filter((a) => this.temExtraOuBanco(a)).length,
+  protected readonly extraAguardando = computed(() =>
+    this.pendentes().reduce((s, a) => s + a.minutosExtra, 0),
   );
+  /** Quanto a extra pendente vira ao validar, já multiplicada pelo percentual. */
+  protected readonly extraAoValidar = computed(() =>
+    this.pendentes().reduce(
+      (s, a) => s + a.minutosAFaturar - a.minutosRegulares - a.minutosBanco,
+      0,
+    ),
+  );
+  /** Período atual: o aberto mais antigo. */
+  protected readonly periodoAtual = signal<Periodo | null>(null);
 
   protected readonly formRecusa = new FormGroup({
     motivo: new FormControl('', { nonNullable: true }),
@@ -71,10 +83,16 @@ export class Validacao {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.valoresAjuste.set(this.formAjuste.getRawValue()));
     this.carregar();
-  }
-
-  protected temExtraOuBanco(a: ApontamentoParaValidar): boolean {
-    return a.minutosExtra > 0 || a.minutosBanco > 0;
+    this.periodosApi.periodosDoFaturamento().subscribe({
+      next: (lista) => {
+        const abertos = lista
+          .filter((p) => p.status === 'ABERTO')
+          .sort((a, b) => a.inicio.localeCompare(b.inicio));
+        this.periodoAtual.set(abertos[0] ?? null);
+      },
+      // O indicador do período é só informativo: sem ele, a tela segue.
+      error: () => this.periodoAtual.set(null),
+    });
   }
 
   protected marcado(id: string): boolean {

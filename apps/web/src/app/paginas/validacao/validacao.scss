@@ -40,33 +40,61 @@
   margin-left: 6px;
 }
 
-/* Larguras fixas que reproduzem o desenho da v5 sem rolagem lateral;
-   Profissional, OS e Atividades dividem o que sobra. */
+/* Larguras da v6, em porcentagem: o Profissional fica com o que sobra. */
 table.pendentes {
-  th.col-sel {
-    width: 28px;
+  .col-sel {
+    width: 36px;
   }
 
-  th.col-data {
-    width: 92px;
+  .col-os {
+    width: 13%;
   }
 
-  th.col-hora {
-    width: 62px;
+  .col-data {
+    width: 11%;
   }
 
-  th.col-min {
-    width: 70px;
-    padding-left: 2px;
+  .col-min {
+    width: 10%;
   }
 
-  th.col-acoes {
-    width: 212px;
+  .col-div {
+    width: 12%;
   }
 
-  td.acoes {
-    white-space: nowrap;
+  .col-fat {
+    width: 8%;
   }
+
+  .col-acoes {
+    width: 232px;
+  }
+
+  th {
+    white-space: normal;
+  }
+}
+
+table.validados {
+  .col-data {
+    width: 14%;
+  }
+
+  .col-div {
+    width: 24%;
+  }
+
+  .col-fat {
+    width: 12%;
+  }
+
+  .col-acoes-v {
+    width: 20%;
+  }
+}
+
+td.acoes .btn {
+  margin: 2px 0;
 }
 
 td.acoes {

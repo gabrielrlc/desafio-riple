@@ -11,7 +11,27 @@
 }
 
 @if (tela() === 'fornecedores') {
-  <section class="card" aria-labelledby="titulo-fornecedores">
+  @let rf = resumoFornecedores();
+  <div class="grid-kpi">
+    <div class="kpi">
+      <span>Fornecedores</span><b>{{ rf.total }}</b
+      ><small>cadastrados</small>
+    </div>
+    <div class="kpi">
+      <span>Ativos</span><b>{{ rf.ativos }}</b
+      ><small>{{ rf.inativos }} inativo(s)</small>
+    </div>
+    <div class="kpi">
+      <span>Contratos</span><b>{{ contratos().length }}</b
+      ><small>com todos os fornecedores</small>
+    </div>
+    <div class="kpi">
+      <span>Profissionais</span><b>{{ profissionais() ?? '—' }}</b
+      ><small>ligados a fornecedores</small>
+    </div>
+  </div>
+
+  <section class="card tabela" aria-labelledby="titulo-fornecedores">
     <h3 id="titulo-fornecedores">Fornecedores cadastrados</h3>
     <div class="rolagem" tabindex="0" role="region" aria-label="Fornecedores cadastrados">
       <table class="cards" data-testid="tabela-fornecedores">
@@ -26,7 +46,9 @@
         <tbody>
           @for (f of fornecedores(); track f.id) {
             <tr>
-              <td data-label="Razão social">{{ f.razaoSocial }}</td>
+              <td data-label="Razão social">
+                <span class="nome-linha">{{ f.razaoSocial }}</span>
+              </td>
               <td data-label="CNPJ">{{ fmt.formatarCnpj(f.cnpj) }}</td>
               <td data-label="Contratos" class="num">{{ contratosDo(f) }}</td>
               <td data-label="Situação">
@@ -87,11 +109,32 @@
     }
   </section>
 } @else {
+  @let rc = resumoContratos();
+  <div class="grid-kpi">
+    <div class="kpi">
+      <span>Contratos</span><b>{{ rc.total }}</b
+      ><small>{{ fornecedores().length }} fornecedor(es)</small>
+    </div>
+    <div class="kpi">
+      <span>Capacidade</span><b>{{ fmt.formatarMinutos(rc.capacidade) }}</b
+      ><small>horas contratadas</small>
+    </div>
+    <div class="kpi">
+      <span>Reservado em OS</span><b>{{ fmt.formatarMinutos(rc.reservado) }}</b
+      ><small>{{ fmt.formatarMinutos(rc.disponivel) }} disponíveis</small>
+    </div>
+    <div class="kpi">
+      <span>Valor total</span><b>{{ fmt.formatarReais(rc.valor) }}</b
+      ><small>soma dos contratos</small>
+    </div>
+  </div>
+
   <div class="lista-rolagem" tabindex="0" role="region" aria-label="Contratos cadastrados">
     @for (c of contratos(); track c.id) {
       <section class="card" data-testid="card-contrato">
         <h3>
           {{ c.numero }}
+          <span class="chip extra">extra {{ c.percentualEfetivo }}%</span>
           @if (!c.ativo) {
             <span class="badge">Inativo</span>
           }

@@ -94,6 +94,12 @@ describe('Faturamento', () => {
     expect(texto('[data-testid="kpi-horas"]')).toBe('16h');
     expect(texto('[data-testid="kpi-profissionais"]')).toBe('1');
     expect(texto('[data-testid="kpi-valor"]')).toBe('R$ 2.400,00');
+    // D55: cada indicador traz a linha de contexto.
+    expect(texto('[data-testid="kpi-situacao-contexto"]')).toBe('prévia, ainda pode mudar');
+    expect(texto('[data-testid="kpi-linhas"]')).toBe('1 linha(s) de faturamento');
+    expect(texto('[data-testid="kpi-vigencia"]')).toMatch(
+      /^\d{2}\/\d{2}\/\d{4} a \d{2}\/\d{2}\/\d{4}$/,
+    );
     expect(texto('[data-testid="linha-faturamento"]')).toContain('Ana Ribeiro');
     expect(texto('[data-testid="linha-faturamento"]')).toContain('R$ 150,00');
     expect(texto('[data-testid="total"]')).toBe('R$ 2.400,00');
@@ -116,6 +122,7 @@ describe('Faturamento', () => {
     await harness.fixture.whenStable();
     expect(q('[data-testid="previa"]')).toBeNull();
     expect(texto('[data-testid="kpi-situacao"]')).toBe('Fechado');
+    expect(texto('[data-testid="kpi-situacao-contexto"]')).toBe('valores congelados');
     expect(texto('[data-testid="sem-horas"]')).toBe('Nenhuma hora validada neste período.');
   });
 });

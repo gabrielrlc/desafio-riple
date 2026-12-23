@@ -105,7 +105,7 @@
     </form>
   </section>
 
-  <section class="card" aria-labelledby="titulo-saldo">
+  <section class="card tabela" aria-labelledby="titulo-saldo">
     <h3 id="titulo-saldo">Saldo disponível</h3>
     <div class="rolagem" tabindex="0" role="region" aria-label="Saldo disponível">
       <table class="cards" data-testid="tabela-saldo">
@@ -119,7 +119,9 @@
         <tbody>
           @for (o of opcoes(); track o.itemOsId) {
             <tr>
-              <td data-label="Ordem de serviço">{{ o.os.numero }}</td>
+              <td data-label="Ordem de serviço">
+                <b>{{ o.os.numero }}</b>
+              </td>
               <td data-label="Perfil">{{ o.perfil }}</td>
               <td data-label="Saldo" class="num">{{ fmt.formatarMinutos(o.saldoMinutos) }}</td>
             </tr>

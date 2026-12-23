@@ -160,7 +160,40 @@ main {
     grid-template-columns: 1fr;
   }
 
+  /* D56: no celular e no tablet o menu vai para o topo, em linhas que quebram. */
   .side {
+    .foot {
+      display: none;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 0 10px 10px;
+    }
+
+    nav a {
+      margin: 0;
+      padding: 7px 11px;
+      font-size: 13px;
+    }
+  }
+
+  .side-brand {
+    padding: 12px 16px 8px;
+  }
+
+  .top {
+    justify-content: flex-end;
+    padding: 10px 14px;
+  }
+
+  .crumb {
     display: none;
+  }
+
+  main {
+    padding: 16px 14px 32px;
   }
 }

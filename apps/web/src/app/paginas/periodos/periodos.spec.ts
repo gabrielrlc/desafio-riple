@@ -88,6 +88,19 @@ describe('Períodos', () => {
     await harness.fixture.whenStable();
   }
 
+  it('D55: indicadores de abertos, fechados, próximo a fechar e pendências', async () => {
+    await abrir([periodo('pe1', { pendentes: 2 }), LISTA[1], LISTA[2]]);
+    const kpis = [...el().querySelectorAll('.kpi')].map((k) =>
+      [...k.children].map((c) => texto(c)).join(' | '),
+    );
+    expect(kpis).toEqual([
+      'Abertos | 2 | períodos',
+      'Fechados | 1 | valores congelados',
+      'Próximo a fechar | Novembro/Dezembro 2026 | termina em 20/12/2026',
+      'Pendências | 2 | apontamento(s) aguardando validação',
+    ]);
+  });
+
   it('PER-01: lista com vigência, situação, contagens e horas', async () => {
     await abrir();
     expect(texto(linha('pe1'))).toContain('21/11/2026 a 20/12/2026');

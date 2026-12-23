@@ -1,18 +1,20 @@
 import { Component, inject, signal } from '@angular/core';
 import { mensagemDeErro } from '../../core/api/erro';
 import { Faturamento as Dados, Periodo, PeriodosService } from '../../core/api/periodos.service';
-import { formatarMinutos, formatarReais } from '../../core/formato';
+import { formatarData, formatarMinutos, formatarReais } from '../../core/formato';
+import { Divisao } from '../../core/ui/divisao';
 
 /** FAT-01, FAT-02 e FAT-04: valor a faturar por profissional e perfil no período. */
 @Component({
   selector: 'app-faturamento',
+  imports: [Divisao],
   templateUrl: './faturamento.html',
   styleUrl: './faturamento.scss',
 })
 export class Faturamento {
   private readonly api = inject(PeriodosService);
 
-  protected readonly fmt = { formatarMinutos, formatarReais };
+  protected readonly fmt = { formatarData, formatarMinutos, formatarReais };
   protected readonly periodos = signal<Periodo[]>([]);
   protected readonly selecionado = signal<string | null>(null);
   protected readonly dados = signal<Dados | null>(null);

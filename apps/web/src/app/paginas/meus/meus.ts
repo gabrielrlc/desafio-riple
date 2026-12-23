@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import {
   Apontamento,
   ApontamentoService,
@@ -6,6 +6,7 @@ import {
 } from '../../core/api/apontamento.service';
 import { mensagemDeErro } from '../../core/api/erro';
 import { formatarData, formatarMinutos } from '../../core/formato';
+import { Divisao } from '../../core/ui/divisao';
 
 const ROTULO_STATUS: Readonly<Record<StatusApontamento, string>> = {
   ENVIADO: 'Aguardando validação',
@@ -22,6 +23,7 @@ const CLASSE_STATUS: Readonly<Record<StatusApontamento, string>> = {
 /** P1: o profissional só acompanha; para corrigir, fala com a gestão. */
 @Component({
   selector: 'app-meus',
+  imports: [Divisao],
   templateUrl: './meus.html',
 })
 export class Meus {
@@ -32,6 +34,18 @@ export class Meus {
   protected readonly apontamentos = signal<Apontamento[]>([]);
   protected readonly carregando = signal(true);
   protected readonly erroLista = signal<string | null>(null);
+
+  protected readonly contagem = computed(() => {
+    const lista = this.apontamentos();
+    const de = (s: StatusApontamento) => lista.filter((a) => a.status === s);
+    return {
+      enviados: de('ENVIADO').length,
+      validados: de('VALIDADO').length,
+      faturadas: de('VALIDADO').reduce((t, a) => t + (a.minutosFaturaveis ?? 0), 0),
+      recusados: de('REJEITADO').length,
+      total: lista.length,
+    };
+  });
 
   constructor() {
     this.api.listar().subscribe({

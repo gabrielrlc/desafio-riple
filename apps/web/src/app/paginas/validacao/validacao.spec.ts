@@ -63,6 +63,30 @@ const LISTA: ListaValidacao = {
   validados: [apt('v1', { data: '2026-12-09', status: 'VALIDADO', minutosFaturaveis: 480 })],
 };
 
+const PERIODOS = [
+  {
+    id: 'pf',
+    nome: 'Outubro/Novembro 2026',
+    inicio: '2026-10-21',
+    fim: '2026-11-20',
+    status: 'FECHADO',
+  },
+  {
+    id: 'p2',
+    nome: 'Dezembro/Janeiro 2027',
+    inicio: '2026-12-21',
+    fim: '2027-01-20',
+    status: 'ABERTO',
+  },
+  {
+    id: 'p1',
+    nome: 'Novembro/Dezembro 2026',
+    inicio: '2026-11-21',
+    fim: '2026-12-20',
+    status: 'ABERTO',
+  },
+];
+
 describe('Validação de horas', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
@@ -80,6 +104,7 @@ describe('Validação de horas', () => {
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/validacao');
     http.expectOne('/api/validacao').flush(lista);
+    http.expectOne('/api/faturamento/periodos').flush(PERIODOS);
     await harness.fixture.whenStable();
   }
 
@@ -107,20 +132,23 @@ describe('Validação de horas', () => {
     await harness.fixture.whenStable();
   }
 
-  it('APR-02: indicadores, pendentes com selo de extra/banco e validados', async () => {
+  it('APR-02: indicadores, pendentes com banco e extra em etiquetas e validados', async () => {
     await abrir();
     expect(texto('[data-testid="subtitulo"]')).toBe(
       'Horas registradas pelos profissionais das ordens de serviço da sua unidade.',
     );
     expect(texto('[data-testid="kpi-pendentes"]')).toBe('2');
     expect(texto('[data-testid="kpi-horas"]')).toBe('19h30');
-    expect(texto('[data-testid="kpi-extra"]')).toBe('1');
-    expect(texto('[data-testid="kpi-validados"]')).toBe('1');
-    expect(linha('a1').querySelector('[data-testid="selo-extra"]')).toBeNull();
-    expect(linha('a2').querySelector('[data-testid="selo-extra"]')?.textContent?.trim()).toBe(
-      'Extra/banco',
-    );
-    expect(linha('a2').textContent).toContain('× 150%');
+    expect(texto('[data-testid="kpi-extra"]')).toBe('1h');
+    // D55: a extra já mostra quanto vira ao validar (1h a 150% = 1h30).
+    expect(texto('[data-testid="kpi-extra-contexto"]')).toBe('vira 1h30 ao validar');
+    // O período atual é o aberto mais antigo.
+    expect(texto('[data-testid="kpi-periodo"]')).toBe('Novembro/Dezembro 2026');
+    expect(texto('[data-testid="kpi-periodo-contexto"]')).toBe('de 21/11/2026 a 20/12/2026');
+    expect(linha('a1').querySelector('.chip.nada')?.textContent?.trim()).toBe('—');
+    expect(linha('a2').querySelector('.chip.banco')?.textContent?.trim()).toBe('2h banco');
+    expect(linha('a2').querySelector('.chip.extra')?.textContent?.trim()).toBe('1h extra × 150%');
+    expect(texto('[data-testid="qtd-validados"]')).toBe('1');
     expect(texto('[data-validado="v1"]')).toContain('Ana Ribeiro');
   });
 

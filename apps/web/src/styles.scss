@@ -209,17 +209,18 @@ textarea {
 .btn {
   &.sec {
     background: #fff;
-    color: var(--brand);
+    color: var(--text);
+    border-color: #c9d3e6;
 
     &:hover {
-      background: var(--brand-soft);
+      background: var(--bg);
     }
   }
 
   &.danger {
     background: #fff;
     color: var(--err);
-    border-color: var(--err);
+    border-color: #f3c4c0;
 
     &:hover {
       background: var(--err-soft);
@@ -374,7 +375,7 @@ input.curto {
   outline-offset: 2px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .rolagem {
     max-height: 70vh;
   }
@@ -405,6 +406,8 @@ th {
   color: var(--muted);
   font-weight: 600;
   background: #fafbfc;
+  /* Cabeçalho quebra só entre palavras, nunca no meio de "Trabalhadas". */
+  overflow-wrap: normal;
 }
 
 tbody tr:last-child td {
@@ -431,7 +434,12 @@ th.col-acao {
 
 /* Situação com o motivo da recusa: ocupa o espaço que sobra. */
 th.col-motivo {
-  width: 34%;
+  width: 30%;
+}
+
+/* Coluna das etiquetas de banco e extra. */
+th.col-div {
+  width: 17%;
 }
 
 td.acoes {
@@ -444,7 +452,11 @@ td select {
   min-width: 0;
 }
 
-@media (max-width: 640px) {
+td input[type='checkbox'] {
+  width: auto;
+}
+
+@media (max-width: 900px) {
   table.cards,
   table.cards tbody,
   table.cards tr,
@@ -496,8 +508,15 @@ td select {
     border-bottom: 0;
   }
 
-  table.cards td > .badge {
+  table.cards td > input[type='checkbox'],
+  table.cards td > .badge,
+  table.cards td > .chip,
+  table.cards td > app-divisao {
     justify-self: start;
+  }
+
+  table.cards colgroup {
+    display: none;
   }
 }
 
@@ -522,12 +541,120 @@ td select {
   }
 
   b {
-    font-size: 20px;
+    display: block;
+    font-size: 26px;
+    margin: 4px 0 2px;
+    color: #13213d;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+
+    &.texto {
+      font-size: 18px;
+      margin-top: 8px;
+      /* Nome de período quebra na barra, não no meio da palavra. */
+      overflow-wrap: break-word;
+    }
+  }
+
+  small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
   }
 }
 
 @media (max-width: 900px) {
   .grid-kpi {
     grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .kpi {
+    padding: 12px;
+
+    b {
+      font-size: 20px;
+
+      &.texto {
+        font-size: 14px;
+      }
+    }
+  }
+}
+
+/* D55 (visual da v6): etiquetas de banco e extra. */
+.chip {
+  display: inline-block;
+  font-size: 11.5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  margin: 1px 4px 1px 0;
+  white-space: nowrap;
+  font-weight: 500;
+
+  &.banco {
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+  }
+
+  &.extra {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  &.nada {
+    color: var(--muted);
+    padding-left: 0;
+  }
+}
+
+.nome-linha {
+  font-weight: 500;
+}
+
+/* Tabela no cartão: encosta nas bordas, com título e rodapé próprios. */
+.card.tabela {
+  padding: 0;
+  overflow: hidden;
+
+  > h3 {
+    padding: 16px 18px 0;
+  }
+
+  th,
+  td {
+    padding: 11px 10px;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 18px;
+  }
+
+  .rodape {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--line);
+    background: #fafbfc;
+  }
+}
+
+@media (max-width: 900px) {
+  .card.tabela {
+    table.cards tr {
+      padding: 10px 14px;
+    }
+
+    table.cards td,
+    table.cards td:first-child {
+      padding: 5px 0;
+    }
+
+    .rodape .btn {
+      width: 100%;
+    }
   }
 }
