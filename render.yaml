@@ -1,0 +1,27 @@
+# Publicação no Render: um serviço só, em que a API (NestJS) também entrega a tela (Angular).
+# O banco é um Postgres no Neon; o endereço entra como DATABASE_URL no painel do Render.
+services:
+  - type: web
+    name: desafio-riple
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    buildCommand: >-
+      npm ci --prefix apps/api --include=dev &&
+      npm ci --prefix apps/web --include=dev &&
+      npm --prefix apps/api run build &&
+      npm --prefix apps/web run build
+    # O plano gratuito não tem etapa de pré-publicação: as migrações rodam na partida.
+    startCommand: cd apps/api && npx prisma migrate deploy && node dist/main
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NG_CLI_ANALYTICS
+        value: 'false'
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
