@@ -1,6 +1,7 @@
 import type { StatusOs } from '../../os/regras/os.js';
 import { previsaoMinutos } from '../../os/regras/saldo.js';
 import { calcularMinutos } from './calculo.js';
+import { emTexto, LIMITE, passaDe } from '../../limites.js';
 
 const LIMITE_DIA = 12 * 60;
 const DESCRICAO_MINIMA = 10;
@@ -81,6 +82,9 @@ export function verificarApontamento(c: ContextoApontamento): string | null {
   if (c.data > c.hoje) return 'Não é possível registrar horas em data futura.';
   if ((c.descricao ?? '').trim().length < DESCRICAO_MINIMA) {
     return 'Descreva as atividades com pelo menos 10 caracteres.';
+  }
+  if (passaDe(c.descricao, LIMITE.texto)) {
+    return `A descrição das atividades pode ter no máximo ${emTexto(LIMITE.texto)} caracteres.`;
   }
   const erro = verificarOsEPeriodo(c) ?? verificarDia(c, calculo.trabalhados);
   if (erro) return erro;

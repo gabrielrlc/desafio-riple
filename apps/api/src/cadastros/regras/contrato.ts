@@ -1,4 +1,5 @@
 import { deCentavos, paraCentavos } from './dinheiro.js';
+import { emTexto, LIMITE, passaDe } from '../../limites.js';
 
 /** Parâmetro global da hora extra quando o contrato não tem o seu (D19). */
 export const PERCENTUAL_HORA_EXTRA_PADRAO = 150;
@@ -31,6 +32,14 @@ export function validarContrato(c: ContratoNovo): string[] {
   const erros: string[] = [];
   if (!c.numero?.trim()) erros.push('Informe o número do contrato.');
   if (!c.objeto?.trim()) erros.push('Informe o objeto do contrato.');
+  if (passaDe(c.numero, LIMITE.numero))
+    erros.push(
+      `O número do contrato pode ter no máximo ${emTexto(LIMITE.numero)} caracteres.`,
+    );
+  if (passaDe(c.objeto, LIMITE.texto))
+    erros.push(
+      `O objeto pode ter no máximo ${emTexto(LIMITE.texto)} caracteres.`,
+    );
   if (!c.fornecedorAtivo) erros.push('O fornecedor precisa estar ativo.');
 
   if (!DATA.test(c.inicio ?? '') || !DATA.test(c.fim ?? '')) {
@@ -52,6 +61,10 @@ export function validarContrato(c: ContratoNovo): string[] {
   (c.itens ?? []).forEach((item, i) => {
     const n = `Perfil ${i + 1}`;
     if (!item.descricao?.trim()) erros.push(`${n}: informe o nome do perfil.`);
+    if (passaDe(item.descricao, LIMITE.nome))
+      erros.push(
+        `${n}: o nome pode ter no máximo ${emTexto(LIMITE.nome)} caracteres.`,
+      );
     if (
       !Number.isInteger(item.quantidadeMinutos) ||
       item.quantidadeMinutos <= 0

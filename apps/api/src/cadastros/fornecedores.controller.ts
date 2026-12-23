@@ -3,6 +3,7 @@ import { Perfis } from '../acesso/perfis.decorator.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { recusarSeHouver, seDuplicado, texto } from './erros.js';
 import { cnpjValido, soDigitos } from './regras/documentos.js';
+import { emTexto, LIMITE, passaDe } from '../limites.js';
 
 const SELECAO = {
   id: true,
@@ -33,6 +34,10 @@ export class FornecedoresController {
     const erros: string[] = [];
     if (razaoSocial.length < 3)
       erros.push('A razão social precisa ter ao menos 3 letras.');
+    if (passaDe(razaoSocial, LIMITE.nome))
+      erros.push(
+        `A razão social pode ter no máximo ${emTexto(LIMITE.nome)} caracteres.`,
+      );
     if (!cnpjValido(cnpj)) erros.push('CNPJ inválido.');
     recusarSeHouver(erros);
     try {

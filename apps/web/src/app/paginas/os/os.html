@@ -54,13 +54,20 @@
               id="os-numero"
               formControlName="numero"
               required
+              maxlength="50"
               placeholder="OS 0002/2026"
               autocomplete="off"
             />
           </div>
           <div class="field grow">
             <label for="os-descricao">Descrição</label>
-            <input id="os-descricao" formControlName="descricao" required autocomplete="off" />
+            <input
+              id="os-descricao"
+              formControlName="descricao"
+              required
+              maxlength="1000"
+              autocomplete="off"
+            />
           </div>
           <div class="field">
             <label for="os-sei">Processo SEI (opcional)</label>

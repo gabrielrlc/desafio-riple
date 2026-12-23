@@ -63,7 +63,14 @@
         <div class="row">
           <div class="field grow">
             <label for="pes-nome">Nome</label>
-            <input id="pes-nome" formControlName="nome" required minlength="3" autocomplete="off" />
+            <input
+              id="pes-nome"
+              formControlName="nome"
+              required
+              minlength="3"
+              maxlength="200"
+              autocomplete="off"
+            />
           </div>
           <div class="field grow">
             <label for="pes-email">E-mail</label>
@@ -71,6 +78,7 @@
               id="pes-email"
               type="email"
               formControlName="email"
+              maxlength="200"
               required
               autocomplete="off"
             />
@@ -212,6 +220,7 @@
                       type="button"
                       class="btn small danger"
                       (click)="mudarSituacao(p, false)"
+                      [disabled]="mudando() === p.id"
                       data-testid="btn-inativar-pessoa"
                       [attr.aria-label]="'Inativar ' + p.nome"
                     >
@@ -222,6 +231,7 @@
                       type="button"
                       class="btn small sec"
                       (click)="mudarSituacao(p, true)"
+                      [disabled]="mudando() === p.id"
                       data-testid="btn-reativar-pessoa"
                       [attr.aria-label]="'Reativar ' + p.nome"
                     >

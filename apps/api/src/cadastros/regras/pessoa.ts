@@ -1,4 +1,5 @@
 import type { CodigoPerfil } from '../../acesso/regras/acesso.js';
+import { emTexto, LIMITE, passaDe } from '../../limites.js';
 import { cpfValido } from './documentos.js';
 
 export interface PessoaNova {
@@ -35,6 +36,12 @@ function errosDeNomeEEmail(p: PessoaEditada): string[] {
     erros.push('O nome precisa ter ao menos 3 letras.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((p.email ?? '').trim()))
     erros.push('E-mail inválido.');
+  if (passaDe(p.nome, LIMITE.nome))
+    erros.push(`O nome pode ter no máximo ${emTexto(LIMITE.nome)} caracteres.`);
+  if (passaDe(p.email, LIMITE.nome))
+    erros.push(
+      `O e-mail pode ter no máximo ${emTexto(LIMITE.nome)} caracteres.`,
+    );
   return erros;
 }
 

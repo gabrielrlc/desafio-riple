@@ -120,4 +120,13 @@ describe('Acesso (e2e)', () => {
     await request(app.getHttpServer()).get('/api/acesso/eu').set('Authorization', 'Bearer abc').expect(401);
     await request(app.getHttpServer()).get('/api/health').expect(200);
   });
+
+  it('#32: depois de 5 senhas erradas no minuto, o login responde 429', async () => {
+    const email = 'bloqueio.teste@exemplo.dev';
+    for (let i = 0; i < 5; i++) {
+      await request(app.getHttpServer()).post('/api/acesso/login').send({ email, senha: 'errada' }).expect(401);
+    }
+    const res = await request(app.getHttpServer()).post('/api/acesso/login').send({ email, senha: 'errada' }).expect(429);
+    expect(res.body.message).toBe('Muitas tentativas. Tente de novo em 60 segundos.');
+  });
 });

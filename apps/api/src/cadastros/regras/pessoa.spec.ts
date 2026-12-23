@@ -143,3 +143,17 @@ describe('C1 inativar pessoa', () => {
     expect(motivoParaNaoMudarSituacao(true, true)).toBeNull();
   });
 });
+
+describe('#29 limite de tamanho', () => {
+  it('#29: nome e e-mail acima de 200 caracteres são recusados', () => {
+    const erros = validarEdicaoPessoa({
+      nome: 'n'.repeat(201),
+      email: `${'e'.repeat(200)}@exemplo.dev`,
+      perfis: ['ADMIN'],
+      unidadeId: null,
+      fornecedorId: null,
+    });
+    expect(erros).toContain('O nome pode ter no máximo 200 caracteres.');
+    expect(erros).toContain('O e-mail pode ter no máximo 200 caracteres.');
+  });
+});

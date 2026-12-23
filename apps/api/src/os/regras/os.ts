@@ -1,3 +1,5 @@
+import { emTexto, LIMITE, passaDe } from '../../limites.js';
+
 export type StatusOs = 'ATIVA' | 'SUSPENSA' | 'ENCERRADA';
 
 export interface ItemOsNovo {
@@ -75,6 +77,14 @@ export function validarOs(os: OsNova, contrato: ContratoDaOs): string[] {
   const erros: string[] = [];
   if (!os.numero?.trim()) erros.push('Informe o número da OS.');
   if (!os.descricao?.trim()) erros.push('Informe a descrição da OS.');
+  if (passaDe(os.numero, LIMITE.numero))
+    erros.push(
+      `O número da OS pode ter no máximo ${emTexto(LIMITE.numero)} caracteres.`,
+    );
+  if (passaDe(os.descricao, LIMITE.texto))
+    erros.push(
+      `A descrição da OS pode ter no máximo ${emTexto(LIMITE.texto)} caracteres.`,
+    );
   return [
     ...erros,
     ...validarVigencia(os, contrato),

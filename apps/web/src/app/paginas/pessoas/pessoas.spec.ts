@@ -351,4 +351,16 @@ describe('Pessoas', () => {
       'Paulo Souza inativada. O histórico continua no sistema.',
     );
   });
+
+  it('#30: dois cliques seguidos em Reativar geram um único pedido', async () => {
+    const { fixture } = await abrir();
+    await clicar(fixture, '[data-testid="btn-reativar-pessoa"]');
+    await clicar(fixture, '[data-testid="btn-reativar-pessoa"]');
+    const pedidos = http.match((r) => r.method === 'PATCH');
+    expect(pedidos.length).toBe(1);
+    pedidos[0]!.flush({ ...PESSOAS[1], ativo: true });
+    await fixture.whenStable();
+    responderListas();
+    await fixture.whenStable();
+  });
 });

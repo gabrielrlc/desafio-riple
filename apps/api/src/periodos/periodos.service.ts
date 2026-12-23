@@ -17,6 +17,7 @@ import {
 import { paraFaturavel, validadosDoCiclo } from '../faturamento/validados.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { travarCiclo } from '../prisma/travas.js';
 import {
   type NovoPeriodo,
   motivoParaNaoCriar,
@@ -82,6 +83,8 @@ export class PeriodosService {
    */
   fechar(usuario: UsuarioSessao, id: string) {
     return this.prisma.$transaction(async (tx) => {
+      // #28: espera as mudanças de apontamento em andamento e barra as novas.
+      await travarCiclo(tx, (await this.buscar(tx, id)).id);
       const ciclo = await this.buscar(tx, id);
       const situacao = await this.situacao(tx, ciclo);
       const erro = motivoParaNaoFechar(
@@ -157,6 +160,7 @@ export class PeriodosService {
   /** PER-12: desfaz o fechamento do ciclo inteiro. */
   reabrir(id: string) {
     return this.prisma.$transaction(async (tx) => {
+      await travarCiclo(tx, (await this.buscar(tx, id)).id);
       const ciclo = await this.buscar(tx, id);
       const erro = motivoParaNaoReabrir(ciclo.status);
       if (erro) throw new BadRequestException(erro);

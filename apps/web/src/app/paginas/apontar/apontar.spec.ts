@@ -232,4 +232,14 @@ describe('Registrar horas', () => {
     expect(el().querySelector('[data-testid="btn-cancelar"]')).toBeNull();
     expect(el().querySelector<HTMLTextAreaElement>('#apt-descricao')!.value).toBe('');
   });
+
+  it('#29: a descrição tem limite de 1.000 caracteres e mostra a contagem', async () => {
+    await abrir();
+    const campo = el().querySelector<HTMLTextAreaElement>('#apt-descricao')!;
+    expect(campo.maxLength).toBe(1000);
+    await digitar('#apt-descricao', 'Reunião de alinhamento');
+    expect(el().querySelector('[data-testid="contador-descricao"]')?.textContent?.trim()).toBe(
+      '22/1.000',
+    );
+  });
 });

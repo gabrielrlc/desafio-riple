@@ -113,3 +113,14 @@ describe('PER-12 reabrir período', () => {
     expect(motivoParaNaoReabrir('ABERTO')).toBe('O período já está aberto.');
   });
 });
+
+describe('#29 limite de tamanho', () => {
+  it('#29: nome do período acima de 200 caracteres é recusado', () => {
+    expect(
+      motivoParaNaoCriar(
+        { nome: 'p'.repeat(201), inicio: '2027-01-21', fim: '2027-02-20' },
+        [],
+      ),
+    ).toBe('O nome do período pode ter no máximo 200 caracteres.');
+  });
+});

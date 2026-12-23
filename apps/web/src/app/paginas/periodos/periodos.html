@@ -120,7 +120,12 @@
     <form class="row" [formGroup]="form" (ngSubmit)="criar()" data-testid="form-periodo">
       <div class="field nome">
         <label for="per-nome">Nome</label>
-        <input id="per-nome" formControlName="nome" placeholder="Janeiro/Fevereiro 2027" />
+        <input
+          id="per-nome"
+          formControlName="nome"
+          maxlength="200"
+          placeholder="Janeiro/Fevereiro 2027"
+        />
       </div>
       <div class="field">
         <label for="per-ini">Início</label>

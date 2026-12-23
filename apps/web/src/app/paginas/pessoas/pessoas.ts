@@ -39,6 +39,8 @@ export class Pessoas {
   protected readonly erroLista = signal<string | null>(null);
   protected readonly aviso = signal<Aviso | null>(null);
   protected readonly enviando = signal(false);
+  /** #30: pessoa com pedido de inativar ou reativar em andamento. */
+  protected readonly mudando = signal<string | null>(null);
   /** C1: o formulário abre pelo botão do topo, para cadastrar ou editar. */
   protected readonly novaAberta = signal(false);
   protected readonly editando = signal<Pessoa | null>(null);
@@ -113,6 +115,7 @@ export class Pessoas {
 
   /** C1: inativar pede confirmação; reativar, não. */
   protected mudarSituacao(p: Pessoa, ativo: boolean): void {
+    if (this.mudando()) return;
     if (
       !ativo &&
       !confirm(
@@ -121,8 +124,10 @@ export class Pessoas {
     ) {
       return;
     }
+    this.mudando.set(p.id);
     this.api.mudarSituacaoPessoa(p.id, ativo).subscribe({
       next: (atualizada) => {
+        this.mudando.set(null);
         this.aviso.set({
           tipo: 'ok',
           texto: ativo
@@ -131,7 +136,10 @@ export class Pessoas {
         });
         this.carregar();
       },
-      error: (e: unknown) => this.aviso.set({ tipo: 'err', texto: mensagemDeErro(e) }),
+      error: (e: unknown) => {
+        this.mudando.set(null);
+        this.aviso.set({ tipo: 'err', texto: mensagemDeErro(e) });
+      },
     });
   }
 

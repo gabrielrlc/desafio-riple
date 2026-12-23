@@ -105,3 +105,21 @@ describe('CAD-05 totais', () => {
     ).toBe('50.00');
   });
 });
+
+describe('#29 limite de tamanho', () => {
+  it('#29: número, objeto e nome do perfil têm limite', () => {
+    const erros = validarContrato({
+      ...base,
+      numero: '1'.repeat(51),
+      objeto: 'o'.repeat(1001),
+      itens: [{ ...base.itens[0], descricao: 'p'.repeat(201) }],
+    });
+    expect(erros).toContain(
+      'O número do contrato pode ter no máximo 50 caracteres.',
+    );
+    expect(erros).toContain('O objeto pode ter no máximo 1.000 caracteres.');
+    expect(erros).toContain(
+      'Perfil 1: o nome pode ter no máximo 200 caracteres.',
+    );
+  });
+});
