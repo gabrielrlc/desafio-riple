@@ -19,8 +19,13 @@ export function portaDaApi(env: Record<string, string | undefined>): number {
  * a própria API entrega os arquivos e as rotas do Angular. Em
  * desenvolvimento o build não existe e nada muda: a tela segue no ng serve.
  */
-export function entregarTela(app: NestExpressApplication, pasta?: string): boolean {
-  const raiz = resolve(pasta ?? join(process.cwd(), '..', 'web', 'dist', 'web', 'browser'));
+export function entregarTela(
+  app: NestExpressApplication,
+  pasta?: string,
+): boolean {
+  const raiz = resolve(
+    pasta ?? join(process.cwd(), '..', 'web', 'dist', 'web', 'browser'),
+  );
   const indice = join(raiz, 'index.html');
   if (!existsSync(indice)) return false;
   app.useStaticAssets(raiz, { index: false, maxAge: '1h' });
