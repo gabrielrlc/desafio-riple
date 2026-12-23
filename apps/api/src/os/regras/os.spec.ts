@@ -238,3 +238,16 @@ describe('AC-05 árvore de unidades', () => {
     expect(unidadeNaArvore('x', 'a', ciclo)).toBe(false);
   });
 });
+
+describe('#29 limite de tamanho', () => {
+  it('#29: número e descrição da OS têm limite', () => {
+    const erros = validarOs(
+      { ...base, numero: '1'.repeat(51), descricao: 'd'.repeat(1001) },
+      contrato,
+    );
+    expect(erros).toContain('O número da OS pode ter no máximo 50 caracteres.');
+    expect(erros).toContain(
+      'A descrição da OS pode ter no máximo 1.000 caracteres.',
+    );
+  });
+});

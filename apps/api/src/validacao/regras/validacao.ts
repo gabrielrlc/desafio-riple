@@ -1,3 +1,4 @@
+import { emTexto, LIMITE, passaDe } from '../../limites.js';
 import { previsaoMinutos } from '../../os/regras/saldo.js';
 
 export type StatusApontamento = 'ENVIADO' | 'VALIDADO' | 'REJEITADO';
@@ -28,6 +29,8 @@ export function motivoParaNaoRecusar(
     return 'Só é possível recusar apontamento aguardando validação.';
   }
   if (curto(motivo)) return 'Descreva o motivo com pelo menos 10 caracteres.';
+  if (passaDe(motivo, LIMITE.texto))
+    return `O motivo pode ter no máximo ${emTexto(LIMITE.texto)} caracteres.`;
   return null;
 }
 
@@ -66,6 +69,9 @@ export function motivoParaNaoAjustar(
   if (periodo === 'FECHADO') return PERIODO_FECHADO;
   if (curto(justificativa)) {
     return 'Escreva a justificativa do ajuste com pelo menos 10 caracteres.';
+  }
+  if (passaDe(justificativa, LIMITE.texto)) {
+    return `A justificativa pode ter no máximo ${emTexto(LIMITE.texto)} caracteres.`;
   }
   return null;
 }

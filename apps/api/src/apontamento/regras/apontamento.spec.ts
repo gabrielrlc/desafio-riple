@@ -180,3 +180,14 @@ describe('formato das horas nas mensagens', () => {
     expect(formatarMinutos(-h(1, 30))).toBe('-1h30');
   });
 });
+
+describe('#29 limite de tamanho', () => {
+  it('#29: descrição de até 1.000 caracteres passa; acima, é recusada', () => {
+    expect(
+      verificarApontamento(contexto({ descricao: 'a'.repeat(1000) })),
+    ).toBeNull();
+    expect(
+      verificarApontamento(contexto({ descricao: 'a'.repeat(1001) })),
+    ).toBe('A descrição das atividades pode ter no máximo 1.000 caracteres.');
+  });
+});

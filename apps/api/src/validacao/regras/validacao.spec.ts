@@ -141,3 +141,18 @@ describe('P5 editar', () => {
     );
   });
 });
+
+describe('#29 limite de tamanho', () => {
+  it('#29: motivo da recusa acima de 1.000 caracteres é recusado', () => {
+    expect(motivoParaNaoRecusar('ENVIADO', 'm'.repeat(1000))).toBeNull();
+    expect(motivoParaNaoRecusar('ENVIADO', 'm'.repeat(1001))).toBe(
+      'O motivo pode ter no máximo 1.000 caracteres.',
+    );
+  });
+
+  it('#29: justificativa do ajuste acima de 1.000 caracteres é recusada', () => {
+    expect(motivoParaNaoAjustar('ENVIADO', 'ABERTO', 'j'.repeat(1001))).toBe(
+      'A justificativa pode ter no máximo 1.000 caracteres.',
+    );
+  });
+});

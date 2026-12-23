@@ -793,3 +793,27 @@ td input[type='checkbox'] {
     }
   }
 }
+
+/* #29: contagem de caracteres embaixo dos textos longos. */
+.hint.contador {
+  display: block;
+  text-align: right;
+  margin-top: 2px;
+}
+
+/* #31: a data e o número da OS cabem numa linha só. */
+th.col-data {
+  width: 120px;
+}
+
+th.col-os {
+  width: 140px;
+}
+
+th.col-horario {
+  width: 130px;
+}
+
+th.col-horas {
+  width: 110px;
+}

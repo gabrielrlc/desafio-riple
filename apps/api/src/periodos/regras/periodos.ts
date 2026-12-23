@@ -1,3 +1,5 @@
+import { emTexto, LIMITE, passaDe } from '../../limites.js';
+
 /** Regras puras do módulo 6 (docs/specs/06-periodos.md). Datas em AAAA-MM-DD. */
 
 export type StatusPeriodo = 'ABERTO' | 'FECHADO';
@@ -16,6 +18,8 @@ export function motivoParaNaoCriar(
   existentes: readonly { inicio: string; fim: string }[],
 ): string | null {
   if (!novo.nome.trim()) return 'Informe o nome do período.';
+  if (passaDe(novo.nome, LIMITE.nome))
+    return `O nome do período pode ter no máximo ${emTexto(LIMITE.nome)} caracteres.`;
   if (!DATA.test(novo.inicio) || !DATA.test(novo.fim)) {
     return 'Informe o início e o fim do período.';
   }

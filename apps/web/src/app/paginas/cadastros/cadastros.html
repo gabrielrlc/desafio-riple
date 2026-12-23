@@ -83,7 +83,13 @@
       >
         <div class="field grow">
           <label for="forn-razao">Razão social</label>
-          <input id="forn-razao" formControlName="razaoSocial" required minlength="3" />
+          <input
+            id="forn-razao"
+            formControlName="razaoSocial"
+            required
+            minlength="3"
+            maxlength="200"
+          />
         </div>
         <div class="field">
           <label for="forn-cnpj">CNPJ</label>
@@ -192,7 +198,13 @@
         <div class="row">
           <div class="field">
             <label for="contr-numero">Número</label>
-            <input id="contr-numero" formControlName="numero" required placeholder="CT-002/2026" />
+            <input
+              id="contr-numero"
+              formControlName="numero"
+              required
+              maxlength="50"
+              placeholder="CT-002/2026"
+            />
           </div>
           <div class="field grow">
             <label for="contr-fornecedor">Fornecedor</label>
@@ -206,7 +218,16 @@
         </div>
         <div class="field">
           <label for="contr-objeto">Objeto</label>
-          <textarea id="contr-objeto" formControlName="objeto" required rows="2"></textarea>
+          <textarea
+            id="contr-objeto"
+            formControlName="objeto"
+            required
+            maxlength="1000"
+            rows="2"
+          ></textarea>
+          <span class="hint contador" data-testid="contador-objeto"
+            >{{ formContrato.controls.objeto.value.length }}/1.000</span
+          >
         </div>
         <div class="row">
           <div class="field">
@@ -251,6 +272,7 @@
                   <input
                     formControlName="descricao"
                     required
+                    maxlength="200"
                     [attr.aria-label]="'Perfil profissional ' + (i + 1)"
                     placeholder="Analista de testes"
                   />

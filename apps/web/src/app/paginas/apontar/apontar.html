@@ -80,7 +80,16 @@
 
       <div class="field">
         <label for="apt-descricao">Atividades realizadas</label>
-        <textarea id="apt-descricao" formControlName="descricao" minlength="10" required></textarea>
+        <textarea
+          id="apt-descricao"
+          formControlName="descricao"
+          minlength="10"
+          maxlength="1000"
+          required
+        ></textarea>
+        <span class="hint contador" data-testid="contador-descricao"
+          >{{ form.controls.descricao.value.length }}/1.000</span
+        >
       </div>
 
       <div class="row">

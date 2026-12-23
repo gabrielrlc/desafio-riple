@@ -23,6 +23,7 @@ import { unidadeNaArvore } from '../os/regras/os.js';
 import { osVisiveisPara } from '../os/visibilidade.js';
 import { previsaoMinutos, saldoDoItem } from '../os/regras/saldo.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { travarApontamentos, travarCiclosDasDatas } from '../prisma/travas.js';
 import {
   horasAFaturar,
   motivoParaNaoAjustar,
@@ -146,6 +147,7 @@ export class ValidacaoService {
       throw new BadRequestException('Selecione ao menos um apontamento.');
     }
     return this.prisma.$transaction(async (tx) => {
+      await travarApontamentos(tx, unicos);
       const feitos = [];
       for (const id of unicos) {
         const a = await this.buscar(tx, id);
@@ -181,45 +183,51 @@ export class ValidacaoService {
 
   /** APR-03 e D40: recusa final, com motivo; o saldo volta. */
   async recusar(usuario: UsuarioSessao, id: string, motivo: string) {
-    const a = await this.buscar(this.prisma, id);
-    await this.exigirGestao(usuario, a.itemOs.ordemServico.unidadeId);
-    const erro = motivoParaNaoRecusar(a.status, motivo);
-    if (erro) throw new BadRequestException(erro);
-    const salvo = await this.prisma.apontamento.update({
-      where: { id },
-      data: {
-        status: 'REJEITADO',
-        motivoRejeicao: motivo.trim(),
-        avaliadoPorId: usuario.id,
-        avaliadoEm: new Date(),
-      },
-      include: INCLUIR,
+    const salvo = await this.prisma.$transaction(async (tx) => {
+      await travarApontamentos(tx, [id]);
+      const a = await this.buscar(tx, id);
+      await this.exigirGestao(usuario, a.itemOs.ordemServico.unidadeId);
+      const erro = motivoParaNaoRecusar(a.status, motivo);
+      if (erro) throw new BadRequestException(erro);
+      return tx.apontamento.update({
+        where: { id },
+        data: {
+          status: 'REJEITADO',
+          motivoRejeicao: motivo.trim(),
+          avaliadoPorId: usuario.id,
+          avaliadoEm: new Date(),
+        },
+        include: INCLUIR,
+      });
     });
     return paraResposta(salvo);
   }
 
   /** APR-04: o validado volta a aguardar enquanto o período está aberto. */
   async desfazer(usuario: UsuarioSessao, id: string) {
-    const a = await this.buscar(this.prisma, id);
-    const os = a.itemOs.ordemServico;
-    await this.exigirGestao(usuario, os.unidadeId);
-    const erro = motivoParaNaoDesfazer(
-      a.status,
-      a.periodoFaturamentoId
-        ? 'FECHADO'
-        : await situacaoDoPeriodo(this.prisma, os.id, a.data),
-    );
-    if (erro) throw new BadRequestException(erro);
-    const salvo = await this.prisma.apontamento.update({
-      where: { id },
-      data: {
-        status: 'ENVIADO',
-        percentualExtra: null,
-        minutosFaturaveis: null,
-        avaliadoPorId: null,
-        avaliadoEm: null,
-      },
-      include: INCLUIR,
+    const salvo = await this.prisma.$transaction(async (tx) => {
+      await travarApontamentos(tx, [id]);
+      const a = await this.buscar(tx, id);
+      const os = a.itemOs.ordemServico;
+      await this.exigirGestao(usuario, os.unidadeId);
+      const erro = motivoParaNaoDesfazer(
+        a.status,
+        a.periodoFaturamentoId
+          ? 'FECHADO'
+          : await situacaoDoPeriodo(tx, os.id, a.data),
+      );
+      if (erro) throw new BadRequestException(erro);
+      return tx.apontamento.update({
+        where: { id },
+        data: {
+          status: 'ENVIADO',
+          percentualExtra: null,
+          minutosFaturaveis: null,
+          avaliadoPorId: null,
+          avaliadoEm: null,
+        },
+        include: INCLUIR,
+      });
     });
     return paraResposta(salvo);
   }
@@ -230,6 +238,7 @@ export class ValidacaoService {
    */
   async desfazerRecusa(usuario: UsuarioSessao, id: string) {
     const salvo = await this.prisma.$transaction(async (tx) => {
+      await travarApontamentos(tx, [id]);
       const a = await this.buscar(tx, id);
       const os = a.itemOs.ordemServico;
       await this.exigirGestao(usuario, os.unidadeId);
@@ -304,6 +313,9 @@ export class ValidacaoService {
     }
 
     const salvo = await this.prisma.$transaction(async (tx) => {
+      // O ciclo da data nova entra antes, para manter a ordem das travas.
+      await travarCiclosDasDatas(tx, [dataBanco(pedido.data)]);
+      await travarApontamentos(tx, [id]);
       const a = await this.buscar(tx, id);
       const origem = a.itemOs.ordemServico;
       await this.exigirGestao(usuario, origem.unidadeId);

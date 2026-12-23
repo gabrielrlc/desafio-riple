@@ -4,6 +4,7 @@ import { percentualEfetivo } from '../cadastros/regras/contrato.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { saldoDoItem } from '../os/regras/saldo.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { travarCiclosDasDatas } from '../prisma/travas.js';
 import { verificarApontamento } from './regras/apontamento.js';
 import { calcularMinutos, paraMinutos } from './regras/calculo.js';
 
@@ -159,6 +160,8 @@ export class ApontamentoService {
     const calculo = calcularMinutos(entradaMinuto, saidaMinuto);
 
     const salvo = await this.prisma.$transaction(async (tx) => {
+      // #28: o fechamento do ciclo espera este registro, e vice-versa.
+      await travarCiclosDasDatas(tx, [data]);
       // D18: trava o perfil da OS para dois envios não passarem juntos do saldo.
       await tx.$queryRaw`SELECT id FROM itens_os WHERE id = ${item.id}::uuid FOR UPDATE`;
 

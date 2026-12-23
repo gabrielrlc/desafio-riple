@@ -120,7 +120,16 @@
         </div>
         <div class="field">
           <label for="ed-desc">Atividades realizadas</label>
-          <textarea id="ed-desc" formControlName="descricao" minlength="10" required></textarea>
+          <textarea
+            id="ed-desc"
+            formControlName="descricao"
+            minlength="10"
+            maxlength="1000"
+            required
+          ></textarea>
+          <span class="hint contador" data-testid="contador-ed-desc"
+            >{{ formAjuste.controls.descricao.value.length }}/1.000</span
+          >
         </div>
         <div class="field">
           <label for="ed-just">Justificativa do ajuste</label>
@@ -128,9 +137,13 @@
             id="ed-just"
             formControlName="justificativa"
             minlength="10"
+            maxlength="1000"
             required
             placeholder="Ex.: o profissional informou que saiu às 16h, e não às 17h"
           ></textarea>
+          <span class="hint contador" data-testid="contador-ed-just"
+            >{{ formAjuste.controls.justificativa.value.length }}/1.000</span
+          >
         </div>
         <div class="botoes">
           <button type="submit" class="btn" [disabled]="ocupado()" data-testid="btn-salvar-ajuste">
@@ -163,9 +176,13 @@
             id="rej-motivo"
             formControlName="motivo"
             minlength="10"
+            maxlength="1000"
             required
             placeholder="Explique por que as horas foram recusadas"
           ></textarea>
+          <span class="hint contador" data-testid="contador-motivo"
+            >{{ formRecusa.controls.motivo.value.length }}/1.000</span
+          >
         </div>
         <div class="botoes">
           <button
