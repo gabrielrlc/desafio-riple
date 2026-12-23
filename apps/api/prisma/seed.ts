@@ -11,6 +11,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { Perfil } from '../src/generated/prisma/enums.js';
 import { gerarHashSenha } from '../src/acesso/senha.js';
+import { semearAmpliado } from './seed-ampliado.js';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env['DATABASE_URL']! }),
@@ -300,8 +301,19 @@ async function main() {
     });
   }
 
+  // Volume e todas as situações, sem mexer no roteiro da demo acima.
+  const outros = await semearAmpliado(prisma, {
+    senhaHash,
+    diretoriaId: diretoria.id,
+    gerenciaId: gerencia.id,
+    alfaId: fornecedor.id,
+    contratoAlfaId: contrato.id,
+    diegoId: porEmail['diego.moreira@exemplo.dev'],
+    carlaId: carla,
+  });
+
   console.log(
-    `Seed concluído. Usuários: ${pessoas.map((p) => p.email).join(', ')} (senha ${SENHA_EXEMPLO}).`,
+    `Seed concluído. Usuários da demo: ${pessoas.map((p) => p.email).join(', ')}; mais ${outros.length} ativos no seed ampliado (senha ${SENHA_EXEMPLO} para todos).`,
   );
 }
 

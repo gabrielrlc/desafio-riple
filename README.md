@@ -88,6 +88,16 @@ Entre com um dos usuários de exemplo, todos com a senha `riple123`:
 
 São as mesmas pessoas e os mesmos números do protótipo v4. Quem já rodou o seed antes pode rodar de novo: as contas antigas são atualizadas para as novas.
 
+O seed também traz dados para testar com volume e em todas as situações (`apps/api/prisma/seed-ampliado.ts`): 8 fornecedores (um inativo), 10 contratos, 15 OS (ativas, suspensas, encerradas, sem saldo, quase sem saldo e sem ninguém alocado), 30 pessoas (duas inativas) e cerca de 160 apontamentos validados, recusados, ajustados pela gestão, com banco e com extra. O período Outubro/Novembro 2026 já vem fechado, e os apontamentos aguardando validação ficam no período atual, para o roteiro da demo continuar igual. Outros usuários úteis, com a mesma senha:
+
+| Usuário | Perfil |
+|---|---|
+| `marcos.lima@exemplo.dev` | Gestor (Gerência de Infraestrutura) |
+| `paula.nunes@exemplo.dev` | Administradora e gestora (Diretoria de Tecnologia) |
+| `elisa.duarte@exemplo.dev` | Profissional (Beta Sistemas) |
+
+Para voltar o banco ao estado do seed, rode em `apps/api`: `npx prisma migrate reset --force && npx prisma db seed`. Apaga tudo o que foi criado à mão.
+
 > Se o seu `apps/api/.env` foi criado antes do módulo de acesso, acrescente a linha `JWT_SECRET` que está em `apps/api/.env.example`. Sem ela a API não sobe.
 >
 > Se o seed der `spawn tsx ENOENT`, rode `npx npm@11 --prefix apps/api install`: o `tsx` entrou nas dependências junto com o seed. O modelo de dados está explicado em [docs/MODELO_DADOS.md](docs/MODELO_DADOS.md).
