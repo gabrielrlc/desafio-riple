@@ -315,6 +315,75 @@ input.curto {
   }
 }
 
+/*
+ * D54: lista ou tabela que cresce com os dados fica numa área de altura
+ * limitada, com rolagem só na vertical; o cabeçalho da tabela fica fixo.
+ * Assim o formulário abaixo da lista não vai parar no fim de uma página enorme.
+ * A área recebe foco (tabindex) para rolar pelo teclado.
+ */
+.rolagem,
+.lista-rolagem {
+  /*
+   * Sem isto, o que tem posição absoluta lá dentro (os rótulos .sr-only)
+   * escapa da área, conta na altura da página e deixa um vazio enorme no fim.
+   */
+  position: relative;
+}
+
+.rolagem {
+  max-height: 480px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  /* Barra fina: rouba menos largura das colunas. */
+  scrollbar-width: thin;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    /* Com o cabeçalho fixo, a borda da célula some ao rolar: a sombra faz o papel dela. */
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+
+  tr.total td {
+    position: sticky;
+    bottom: 0;
+    background: var(--card);
+    box-shadow: inset 0 1px 0 var(--line);
+  }
+}
+
+.lista-rolagem {
+  max-height: 72vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin-bottom: 18px;
+  padding-right: 4px;
+
+  > .card:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.rolagem:focus-visible,
+.lista-rolagem:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .rolagem {
+    max-height: 70vh;
+  }
+
+  .rolagem tr.total td {
+    position: static;
+  }
+}
+
 /* Tabelas: nunca pedem rolagem lateral; até 640px cada linha vira cartão. */
 table {
   width: 100%;

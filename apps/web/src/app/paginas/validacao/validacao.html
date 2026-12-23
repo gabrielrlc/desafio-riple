@@ -166,105 +166,107 @@
 
   <section class="card" aria-labelledby="titulo-pendentes">
     <h3 id="titulo-pendentes">Aguardando validação</h3>
-    <table class="cards pendentes" data-testid="tabela-pendentes">
-      <thead>
-        <tr>
-          <th class="col-sel"><span class="sr-only">Selecionar</span></th>
-          <th class="col-data">Data</th>
-          <th class="col-pessoa">Profissional</th>
-          <th class="col-os">Ordem de serviço</th>
-          <th class="col-hora">Horário</th>
-          <th class="num col-min">Regulares</th>
-          <th class="num col-min">Banco</th>
-          <th class="num col-min">Extras</th>
-          <th class="num col-min">A faturar</th>
-          <th class="col-ativ">Atividades</th>
-          <th class="col-acoes"><span class="sr-only">Ações</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (a of pendentes(); track a.id) {
-          <tr [attr.data-apontamento]="a.id">
-            <td data-label="Selecionar">
-              <input
-                type="checkbox"
-                [checked]="marcado(a.id)"
-                (change)="alternar(a.id, $any($event.target).checked)"
-                [attr.aria-label]="
-                  'Selecionar apontamento de ' + a.pessoa.nome + ' em ' + fmt.formatarData(a.data)
-                "
-                data-testid="sel"
-              />
-            </td>
-            <td data-label="Data">{{ fmt.formatarData(a.data) }}</td>
-            <td data-label="Profissional">{{ a.pessoa.nome }}</td>
-            <td data-label="Ordem de serviço">
-              <div>
-                {{ a.os.numero }}
-                <div class="hint">{{ a.perfil }}</div>
-              </div>
-            </td>
-            <td data-label="Horário">{{ a.entrada }} às {{ a.saida }}</td>
-            <td data-label="Regulares" class="num">
-              {{ fmt.formatarMinutos(a.minutosRegulares) }}
-            </td>
-            <td data-label="Banco" class="num">{{ fmt.formatarMinutos(a.minutosBanco) }}</td>
-            <td data-label="Extras" class="num">
-              <div>
-                {{ fmt.formatarMinutos(a.minutosExtra) }}
-                @if (a.minutosExtra > 0) {
-                  <div class="hint">× {{ a.percentualExtra }}%</div>
-                }
-              </div>
-            </td>
-            <td data-label="A faturar" class="num">
-              <b data-testid="a-faturar">{{ fmt.formatarMinutos(a.minutosAFaturar) }}</b>
-            </td>
-            <td data-label="Atividades">
-              <div>
-                @if (temExtraOuBanco(a)) {
-                  <span class="badge warn" data-testid="selo-extra">Extra/banco</span>
-                }
-                <div class="hint">{{ a.descricao }}</div>
-              </div>
-            </td>
-            <td data-label="" class="acoes">
-              <button
-                type="button"
-                class="btn small"
-                (click)="validar(a)"
-                [disabled]="ocupado()"
-                data-testid="btn-validar"
-              >
-                Validar
-              </button>
-              <button
-                type="button"
-                class="btn small sec"
-                (click)="abrirAjuste(a)"
-                data-testid="btn-editar"
-              >
-                Editar
-              </button>
-              <button
-                type="button"
-                class="btn small danger"
-                (click)="abrirRecusa(a)"
-                data-testid="btn-recusar"
-              >
-                Recusar
-              </button>
-            </td>
-          </tr>
-        } @empty {
+    <div class="rolagem" tabindex="0" role="region" aria-label="Apontamentos aguardando validação">
+      <table class="cards pendentes" data-testid="tabela-pendentes">
+        <thead>
           <tr>
-            <td class="vazio" colspan="11" data-testid="sem-pendentes">
-              Nenhum apontamento aguardando validação.
-            </td>
+            <th class="col-sel"><span class="sr-only">Selecionar</span></th>
+            <th class="col-data">Data</th>
+            <th class="col-pessoa">Profissional</th>
+            <th class="col-os">Ordem de serviço</th>
+            <th class="col-hora">Horário</th>
+            <th class="num col-min">Regulares</th>
+            <th class="num col-min">Banco</th>
+            <th class="num col-min">Extras</th>
+            <th class="num col-min">A faturar</th>
+            <th class="col-ativ">Atividades</th>
+            <th class="col-acoes"><span class="sr-only">Ações</span></th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (a of pendentes(); track a.id) {
+            <tr [attr.data-apontamento]="a.id">
+              <td data-label="Selecionar">
+                <input
+                  type="checkbox"
+                  [checked]="marcado(a.id)"
+                  (change)="alternar(a.id, $any($event.target).checked)"
+                  [attr.aria-label]="
+                    'Selecionar apontamento de ' + a.pessoa.nome + ' em ' + fmt.formatarData(a.data)
+                  "
+                  data-testid="sel"
+                />
+              </td>
+              <td data-label="Data">{{ fmt.formatarData(a.data) }}</td>
+              <td data-label="Profissional">{{ a.pessoa.nome }}</td>
+              <td data-label="Ordem de serviço">
+                <div>
+                  {{ a.os.numero }}
+                  <div class="hint">{{ a.perfil }}</div>
+                </div>
+              </td>
+              <td data-label="Horário">{{ a.entrada }} às {{ a.saida }}</td>
+              <td data-label="Regulares" class="num">
+                {{ fmt.formatarMinutos(a.minutosRegulares) }}
+              </td>
+              <td data-label="Banco" class="num">{{ fmt.formatarMinutos(a.minutosBanco) }}</td>
+              <td data-label="Extras" class="num">
+                <div>
+                  {{ fmt.formatarMinutos(a.minutosExtra) }}
+                  @if (a.minutosExtra > 0) {
+                    <div class="hint">× {{ a.percentualExtra }}%</div>
+                  }
+                </div>
+              </td>
+              <td data-label="A faturar" class="num">
+                <b data-testid="a-faturar">{{ fmt.formatarMinutos(a.minutosAFaturar) }}</b>
+              </td>
+              <td data-label="Atividades">
+                <div>
+                  @if (temExtraOuBanco(a)) {
+                    <span class="badge warn" data-testid="selo-extra">Extra/banco</span>
+                  }
+                  <div class="hint">{{ a.descricao }}</div>
+                </div>
+              </td>
+              <td data-label="" class="acoes">
+                <button
+                  type="button"
+                  class="btn small"
+                  (click)="validar(a)"
+                  [disabled]="ocupado()"
+                  data-testid="btn-validar"
+                >
+                  Validar
+                </button>
+                <button
+                  type="button"
+                  class="btn small sec"
+                  (click)="abrirAjuste(a)"
+                  data-testid="btn-editar"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="btn small danger"
+                  (click)="abrirRecusa(a)"
+                  data-testid="btn-recusar"
+                >
+                  Recusar
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="vazio" colspan="11" data-testid="sem-pendentes">
+                Nenhum apontamento aguardando validação.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
     @if (pendentes().length) {
       <div class="botoes">
         <button
@@ -282,47 +284,54 @@
 
   <section class="card" aria-labelledby="titulo-validados">
     <h3 id="titulo-validados">Validados neste período</h3>
-    <table class="cards" data-testid="tabela-validados">
-      <thead>
-        <tr>
-          <th>Data</th>
-          <th>Profissional</th>
-          <th class="num">Total</th>
-          <th><span class="sr-only">Ações</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (a of validados(); track a.id) {
-          <tr [attr.data-validado]="a.id">
-            <td data-label="Data">{{ fmt.formatarData(a.data) }}</td>
-            <td data-label="Profissional">{{ a.pessoa.nome }}</td>
-            <td data-label="Total" class="num">{{ fmt.formatarMinutos(a.minutosAFaturar) }}</td>
-            <td data-label="" class="acoes">
-              <button
-                type="button"
-                class="btn small sec"
-                (click)="abrirAjuste(a)"
-                data-testid="btn-editar-validado"
-              >
-                Editar
-              </button>
-              <button
-                type="button"
-                class="btn small sec"
-                (click)="desfazer(a)"
-                [disabled]="ocupado()"
-                data-testid="btn-desfazer"
-              >
-                Desfazer
-              </button>
-            </td>
-          </tr>
-        } @empty {
+    <div
+      class="rolagem"
+      tabindex="0"
+      role="region"
+      aria-label="Apontamentos validados neste período"
+    >
+      <table class="cards" data-testid="tabela-validados">
+        <thead>
           <tr>
-            <td class="vazio" colspan="4" data-testid="sem-validados">Nenhum.</td>
+            <th>Data</th>
+            <th>Profissional</th>
+            <th class="num">Total</th>
+            <th><span class="sr-only">Ações</span></th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (a of validados(); track a.id) {
+            <tr [attr.data-validado]="a.id">
+              <td data-label="Data">{{ fmt.formatarData(a.data) }}</td>
+              <td data-label="Profissional">{{ a.pessoa.nome }}</td>
+              <td data-label="Total" class="num">{{ fmt.formatarMinutos(a.minutosAFaturar) }}</td>
+              <td data-label="" class="acoes">
+                <button
+                  type="button"
+                  class="btn small sec"
+                  (click)="abrirAjuste(a)"
+                  data-testid="btn-editar-validado"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="btn small sec"
+                  (click)="desfazer(a)"
+                  [disabled]="ocupado()"
+                  data-testid="btn-desfazer"
+                >
+                  Desfazer
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="vazio" colspan="4" data-testid="sem-validados">Nenhum.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </section>
 }

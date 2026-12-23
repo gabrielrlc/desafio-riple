@@ -24,77 +24,79 @@
   <div class="card muted" data-testid="carregando">Carregando...</div>
 } @else if (!erroLista()) {
   <div class="card">
-    <table class="cards periodos">
-      <colgroup>
-        <col />
-        <col class="col-vig" />
-        <col class="col-sit" />
-        <col class="col-num" />
-        <col class="col-num" />
-        <col class="col-num" />
-        <col class="col-acao" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col">Período</th>
-          <th scope="col">Vigência</th>
-          <th scope="col">Situação</th>
-          <th scope="col" class="num">Validados</th>
-          <th scope="col" class="num">Pendentes</th>
-          <th scope="col" class="num">Horas</th>
-          <th scope="col"><span class="sr-only">Ação</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (p of periodos(); track p.id) {
-          <tr [attr.data-periodo]="p.id">
-            <td data-label="Período">{{ p.nome }}</td>
-            <td data-label="Vigência">
-              {{ fmt.formatarData(p.inicio) }} a {{ fmt.formatarData(p.fim) }}
-            </td>
-            <td data-label="Situação">
-              @if (p.status === 'FECHADO') {
-                <span class="badge ok">Fechado</span>
-              } @else {
-                <span class="badge info">Aberto</span>
-              }
-            </td>
-            <td data-label="Validados" class="num">{{ p.validados }}</td>
-            <td data-label="Pendentes" class="num">{{ p.pendentes }}</td>
-            <td data-label="Horas" class="num">{{ fmt.formatarMinutos(p.minutos) }}</td>
-            <td data-label="Ação" class="acoes">
-              @if (p.status === 'FECHADO') {
-                <button
-                  type="button"
-                  class="btn small danger"
-                  data-testid="btn-reabrir"
-                  [disabled]="ocupado()"
-                  (click)="reabrir(p)"
-                >
-                  Reabrir
-                </button>
-              } @else if (p.bloqueio) {
-                <span class="hint" data-testid="bloqueio">{{ p.bloqueio }}</span>
-              } @else {
-                <button
-                  type="button"
-                  class="btn small"
-                  data-testid="btn-fechar"
-                  [disabled]="ocupado()"
-                  (click)="fechar(p)"
-                >
-                  Fechar período
-                </button>
-              }
-            </td>
-          </tr>
-        } @empty {
+    <div class="rolagem" tabindex="0" role="region" aria-label="Períodos">
+      <table class="cards periodos">
+        <colgroup>
+          <col />
+          <col class="col-vig" />
+          <col class="col-sit" />
+          <col class="col-num" />
+          <col class="col-num" />
+          <col class="col-num" />
+          <col class="col-acao" />
+        </colgroup>
+        <thead>
           <tr>
-            <td colspan="7" class="muted">Nenhum período cadastrado.</td>
+            <th scope="col">Período</th>
+            <th scope="col">Vigência</th>
+            <th scope="col">Situação</th>
+            <th scope="col" class="num">Validados</th>
+            <th scope="col" class="num">Pendentes</th>
+            <th scope="col" class="num">Horas</th>
+            <th scope="col"><span class="sr-only">Ação</span></th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (p of periodos(); track p.id) {
+            <tr [attr.data-periodo]="p.id">
+              <td data-label="Período">{{ p.nome }}</td>
+              <td data-label="Vigência">
+                {{ fmt.formatarData(p.inicio) }} a {{ fmt.formatarData(p.fim) }}
+              </td>
+              <td data-label="Situação">
+                @if (p.status === 'FECHADO') {
+                  <span class="badge ok">Fechado</span>
+                } @else {
+                  <span class="badge info">Aberto</span>
+                }
+              </td>
+              <td data-label="Validados" class="num">{{ p.validados }}</td>
+              <td data-label="Pendentes" class="num">{{ p.pendentes }}</td>
+              <td data-label="Horas" class="num">{{ fmt.formatarMinutos(p.minutos) }}</td>
+              <td data-label="Ação" class="acoes">
+                @if (p.status === 'FECHADO') {
+                  <button
+                    type="button"
+                    class="btn small danger"
+                    data-testid="btn-reabrir"
+                    [disabled]="ocupado()"
+                    (click)="reabrir(p)"
+                  >
+                    Reabrir
+                  </button>
+                } @else if (p.bloqueio) {
+                  <span class="hint" data-testid="bloqueio">{{ p.bloqueio }}</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn small"
+                    data-testid="btn-fechar"
+                    [disabled]="ocupado()"
+                    (click)="fechar(p)"
+                  >
+                    Fechar período
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="muted">Nenhum período cadastrado.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <section class="card" aria-labelledby="titulo-novo">
