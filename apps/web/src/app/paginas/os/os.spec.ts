@@ -234,6 +234,16 @@ describe('Ordens de serviço', () => {
     await escolher(fixture, '#os-contrato', 'c1');
   }
 
+  it('enquanto a lista carrega, o formulário de nova OS não aparece sozinho no topo', async () => {
+    const fixture = TestBed.createComponent(Os);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#titulo-nova-os')).toBeNull();
+    responderListas(ORDENS);
+    await fixture.whenStable();
+    expect(el.querySelector('#titulo-nova-os')).not.toBeNull();
+  });
+
   it('D55: indicadores de OS, horas reservadas, consumido e saldo', async () => {
     const { el } = await abrir();
     const kpis = [...el.querySelectorAll('.kpi')].map((k) =>

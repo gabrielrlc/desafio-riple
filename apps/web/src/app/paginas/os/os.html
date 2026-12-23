@@ -165,7 +165,7 @@
   </div>
 }
 
-@if (podeGerenciar()) {
+@if (podeGerenciar() && !carregando()) {
   <section class="card" aria-labelledby="titulo-nova-os">
     <h3 id="titulo-nova-os">Nova ordem de serviço</h3>
     <form [formGroup]="form" (ngSubmit)="salvar()" novalidate data-testid="form-os">

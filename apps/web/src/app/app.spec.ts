@@ -32,6 +32,20 @@ describe('rotas e shell', () => {
     expect(harness.routeNativeElement?.querySelector('h2')?.textContent).toBe('Entrar');
   });
 
+  it('trocar de tela volta a rolagem ao topo antes de desenhar a tela nova', async () => {
+    localStorage.setItem(CHAVE_SESSAO, JSON.stringify(SESSAO_GESTOR));
+    const rolar = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    try {
+      const harness = await RouterTestingHarness.create('/');
+      rolar.mockClear();
+      await harness.navigateByUrl('/faturamento');
+      expect(rolar).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
+    } finally {
+      rolar.mockRestore();
+      TestBed.inject(HttpTestingController).match(() => true);
+    }
+  });
+
   it('com sessão de gestor, abre a primeira tela do menu no shell', async () => {
     localStorage.setItem(CHAVE_SESSAO, JSON.stringify(SESSAO_GESTOR));
     const harness = await RouterTestingHarness.create('/');
