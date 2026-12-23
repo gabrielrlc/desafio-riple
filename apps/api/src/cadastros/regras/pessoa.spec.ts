@@ -1,4 +1,9 @@
-import { validarPessoa } from './pessoa.js';
+import {
+  motivoParaNaoEditarPessoa,
+  motivoParaNaoMudarSituacao,
+  validarEdicaoPessoa,
+  validarPessoa,
+} from './pessoa.js';
 
 const base = {
   nome: 'Maria Teste',
@@ -58,5 +63,83 @@ describe('CAD-01 e AC-10 pessoa', () => {
     expect(
       validarPessoa({ ...base, perfis: ['ATE'], fornecedorId: 'f' }),
     ).toEqual([]);
+  });
+});
+
+describe('C1 editar pessoa', () => {
+  const edicao = {
+    nome: 'Maria Teste',
+    email: 'maria@exemplo.dev',
+    perfis: ['ATE'] as const,
+    unidadeId: null,
+    fornecedorId: 'f1',
+  };
+  const mudanca = {
+    nome: 'Ana Ribeiro',
+    propria: false,
+    perfisAntes: ['ATE'] as const,
+    perfisDepois: ['ATE'] as const,
+    fornecedorAntes: 'f1',
+    fornecedorDepois: 'f1',
+    alocadaEmOsAberta: false,
+  };
+
+  it('C1: a edição segue CAD-01 e AC-10, sem CPF nem senha', () => {
+    expect(validarEdicaoPessoa({ ...edicao, perfis: ['ATE'] })).toEqual([]);
+    expect(
+      validarEdicaoPessoa({ ...edicao, perfis: ['ATE'], fornecedorId: null }),
+    ).toContain('Profissional precisa de fornecedor.');
+    expect(
+      validarEdicaoPessoa({ ...edicao, perfis: ['ATE'], email: 'x' }),
+    ).toContain('E-mail inválido.');
+  });
+
+  it('AC-04: o administrador não muda os próprios perfis', () => {
+    expect(
+      motivoParaNaoEditarPessoa({
+        ...mudanca,
+        propria: true,
+        perfisAntes: ['ADMIN', 'GESTOR'],
+        perfisDepois: ['ADMIN'],
+      }),
+    ).toBe('Você não altera o seu próprio perfil: peça a outro administrador.');
+    // Mesmo conjunto em outra ordem não é mudança.
+    expect(
+      motivoParaNaoEditarPessoa({
+        ...mudanca,
+        propria: true,
+        perfisAntes: ['ADMIN', 'GESTOR'],
+        perfisDepois: ['GESTOR', 'ADMIN'],
+      }),
+    ).toBeNull();
+  });
+
+  it('C1: alocada em OS aberta não troca de fornecedor nem perde o perfil Profissional', () => {
+    const erro =
+      'Ana Ribeiro está alocada em ordem de serviço. Remova a alocação antes de trocar o perfil ou o fornecedor.';
+    const alocada = { ...mudanca, alocadaEmOsAberta: true };
+    expect(
+      motivoParaNaoEditarPessoa({ ...alocada, fornecedorDepois: 'f2' }),
+    ).toBe(erro);
+    expect(
+      motivoParaNaoEditarPessoa({ ...alocada, perfisDepois: ['GESTOR'] }),
+    ).toBe(erro);
+    expect(motivoParaNaoEditarPessoa(alocada)).toBeNull();
+    expect(
+      motivoParaNaoEditarPessoa({ ...mudanca, fornecedorDepois: 'f2' }),
+    ).toBeNull();
+  });
+});
+
+describe('C1 inativar pessoa', () => {
+  it('AC-04: o administrador não se inativa', () => {
+    expect(motivoParaNaoMudarSituacao(true, false)).toBe(
+      'Você não pode inativar a si mesmo.',
+    );
+  });
+
+  it('C1: inativar outra pessoa e reativar são permitidos', () => {
+    expect(motivoParaNaoMudarSituacao(false, false)).toBeNull();
+    expect(motivoParaNaoMudarSituacao(true, true)).toBeNull();
   });
 });

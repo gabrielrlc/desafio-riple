@@ -1,0 +1,11 @@
+th.col-acoes {
+  width: 17%;
+}
+
+td.acoes {
+  white-space: normal;
+
+  .btn + .btn {
+    margin-left: 6px;
+  }
+}

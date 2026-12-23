@@ -90,6 +90,9 @@ export interface NovaPessoa {
   fornecedorId?: string;
 }
 
+/** C1: o que se edita numa pessoa. CPF e senha não mudam. */
+export type PessoaEditada = Omit<NovaPessoa, 'cpf' | 'senha'>;
+
 @Injectable({ providedIn: 'root' })
 export class CadastrosService {
   private readonly http = inject(HttpClient);
@@ -116,6 +119,14 @@ export class CadastrosService {
 
   criarPessoa(dados: NovaPessoa): Observable<Pessoa> {
     return this.http.post<Pessoa>('/api/pessoas', dados);
+  }
+
+  editarPessoa(id: string, dados: PessoaEditada): Observable<Pessoa> {
+    return this.http.put<Pessoa>(`/api/pessoas/${id}`, dados);
+  }
+
+  mudarSituacaoPessoa(id: string, ativo: boolean): Observable<Pessoa> {
+    return this.http.patch<Pessoa>(`/api/pessoas/${id}/situacao`, { ativo });
   }
 
   listarUnidades(): Observable<Unidade[]> {

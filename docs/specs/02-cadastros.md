@@ -25,7 +25,7 @@ O administrador cadastra fornecedores, contratos com os perfis profissionais (ho
 
 ## Fica de fora
 
-- **Editar e inativar** fornecedor, contrato e pessoa (CAD-03, CAD-06, AC-04): o fluxo da demo só cria. Entra depois do fluxo pronto, se sobrar tempo.
+- **Editar e inativar** fornecedor e contrato (CAD-03, CAD-06): o fluxo da demo só cria. Pessoa ganhou editar e inativar com o C1 (abaixo).
 - **Grupos de itens de contrato** (parte de CAD-05): o protótipo e a demo usam itens simples. O banco já aceita grupos; a tela não.
 - **Cadastro de unidades**: as unidades vêm da carga inicial; a tela de pessoa só escolhe uma delas.
 - **Parâmetros de banco de horas por contrato** (parte de CAD-08): vale o padrão de 2h por dia.
@@ -45,6 +45,17 @@ Diferenças em relação ao v4, decididas na D35: a pessoa pode ter vários perf
 
 As regras e a API não mudam; é só organização das telas.
 
+## Editar e inativar pessoa (C1, sessão de 23/12, decisão D62)
+
+Protótipo: https://riple-do-zero.vercel.app/prototipo/v7/index.html (Administrador, tela Pessoas).
+
+- O botão "Nova pessoa" fica ao lado do título e abre o formulário acima da lista, com a borda azul e Cancelar. Cada pessoa tem Editar e, conforme a situação, Inativar ou Reativar.
+- **Editar** muda nome, e-mail, perfis, unidade e fornecedor, com as mesmas regras do cadastro (CAD-01, AC-10). O CPF e a senha não mudam por aqui. Ao tirar o perfil Gestor, a unidade sai; ao tirar Profissional, o fornecedor sai. E-mail repetido dá 409.
+- **AC-04:** o administrador não muda os próprios perfis nem se inativa; outro administrador faz isso.
+- **Alocado (assumido):** quem está alocado em OS ativa ou suspensa não perde o perfil Profissional nem troca de fornecedor. A alocação precisa ser removida antes (P4). Alocação em OS encerrada não conta, porque ela não pode ser removida.
+- **Inativar, nunca apagar:** a pessoa inativa não entra no sistema (a sessão aberta cai no pedido seguinte), não aparece para alocação e mantém o histórico. Inativar pede confirmação na tela; Reativar não.
+- Fornecedor trocado precisa estar ativo.
+
 ## Contrato da API
 
 Todas as rotas exigem o perfil Administrador, salvo `GET /api/unidades` e as listas, que o Gestor também lê (vai precisar delas para abrir a OS).
@@ -57,6 +68,8 @@ Todas as rotas exigem o perfil Administrador, salvo `GET /api/unidades` e as lis
 | `POST /api/contratos` | `{ numero, objeto, fornecedorId, inicio, fim, percentualHoraExtra?, itens: [{ descricao, quantidadeMinutos, valorHora }] }` | `201` contrato |
 | `GET /api/pessoas` | | lista `{ id, nome, email, cpf, perfis, ativo, unidade, fornecedor }` |
 | `POST /api/pessoas` | `{ nome, email, cpf, senha, perfis, unidadeId?, fornecedorId? }` | `201` pessoa (sem senha) |
+| `PUT /api/pessoas/:id` | `{ nome, email, perfis, unidadeId?, fornecedorId? }` | `200` pessoa (C1) |
+| `PATCH /api/pessoas/:id/situacao` | `{ ativo }` | `200` pessoa (C1) |
 | `GET /api/unidades` | | lista `{ id, nome, sigla }` |
 
 Contrato na resposta: `{ id, numero, objeto, fornecedor: { id, razaoSocial }, inicio, fim, percentualHoraExtra, percentualEfetivo, ativo, capacidadeMinutos, valorTotal, itens: [{ id, descricao, quantidadeMinutos, valorHora, reservadoMinutos, disponivelMinutos }] }`.
@@ -101,6 +114,14 @@ Contrato na resposta: `{ id, numero, objeto, fornecedor: { id, razaoSocial }, in
 - Gestor sem unidade: recusa com "Gestor precisa de unidade."
 - Profissional sem fornecedor: recusa com "Profissional precisa de fornecedor."
 - E-mail gravado em minúsculas; senha inicial com pelo menos 6 caracteres, guardada só como hash.
+
+### C1: editar e inativar pessoa
+- Editar o nome e o e-mail de um gestor: 200, e o e-mail repetido dá 409.
+- Administrador tentando mudar os próprios perfis: 400 "Você não altera o seu próprio perfil: peça a outro administrador.".
+- Profissional alocado em OS ativa trocando de fornecedor: 400 com a mensagem da alocação; alocado só em OS encerrada: pode.
+- Inativar: a pessoa não entra mais ("Usuário desativado. Procure o administrador."); reativar devolve o acesso.
+- Administrador se inativando: 400 "Você não pode inativar a si mesmo.".
+- Gestor ou profissional editando ou inativando: 403.
 
 ## Dúvidas em aberto
 

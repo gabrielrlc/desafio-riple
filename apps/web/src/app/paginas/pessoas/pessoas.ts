@@ -3,11 +3,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { Perfil, rotuloPerfil } from '../../core/acesso/menu';
+import { SessaoService } from '../../core/acesso/sessao.service';
 import {
   CadastrosService,
   Fornecedor,
   NovaPessoa,
   Pessoa,
+  PessoaEditada,
   Unidade,
 } from '../../core/api/cadastros.service';
 import { Aviso, mensagemDeErro } from '../../core/api/erro';
@@ -19,9 +21,11 @@ export const PERFIS: readonly Perfil[] = ['ADMIN', 'GESTOR', 'ATE'];
   selector: 'app-pessoas',
   imports: [ReactiveFormsModule, AvisoFlutuante],
   templateUrl: './pessoas.html',
+  styleUrl: './pessoas.scss',
 })
 export class Pessoas {
   private readonly api = inject(CadastrosService);
+  private readonly sessao = inject(SessaoService);
 
   protected readonly perfisDisponiveis = PERFIS.map((p) => ({ valor: p, rotulo: rotuloPerfil(p) }));
 
@@ -35,6 +39,14 @@ export class Pessoas {
   protected readonly erroLista = signal<string | null>(null);
   protected readonly aviso = signal<Aviso | null>(null);
   protected readonly enviando = signal(false);
+  /** C1: o formulário abre pelo botão do topo, para cadastrar ou editar. */
+  protected readonly novaAberta = signal(false);
+  protected readonly editando = signal<Pessoa | null>(null);
+  protected readonly formAberto = computed(() => this.novaAberta() || this.editando() !== null);
+  /** AC-04: a pessoa editada é quem está logado. */
+  protected readonly editandoASiMesmo = computed(
+    () => this.editando()?.id === this.sessao.usuario()?.id,
+  );
 
   protected readonly form = new FormGroup({
     nome: new FormControl('', {
@@ -75,6 +87,76 @@ export class Pessoas {
     this.carregar();
   }
 
+  protected ehVoce(p: Pessoa): boolean {
+    return p.id === this.sessao.usuario()?.id;
+  }
+
+  protected abrirNova(): void {
+    this.editando.set(null);
+    this.prepararForm(null);
+    this.novaAberta.set(true);
+    focarNoTopo('#pes-nome');
+  }
+
+  protected editar(p: Pessoa): void {
+    this.novaAberta.set(false);
+    this.prepararForm(p);
+    this.editando.set(p);
+    focarNoTopo('#pes-nome');
+  }
+
+  protected cancelar(): void {
+    this.novaAberta.set(false);
+    this.editando.set(null);
+    this.prepararForm(null);
+  }
+
+  /** C1: inativar pede confirmação; reativar, não. */
+  protected mudarSituacao(p: Pessoa, ativo: boolean): void {
+    if (
+      !ativo &&
+      !confirm(
+        `Inativar ${p.nome}? A pessoa não entra mais no sistema e não pode ser alocada. O histórico dela continua.`,
+      )
+    ) {
+      return;
+    }
+    this.api.mudarSituacaoPessoa(p.id, ativo).subscribe({
+      next: (atualizada) => {
+        this.aviso.set({
+          tipo: 'ok',
+          texto: ativo
+            ? `${atualizada.nome} reativada.`
+            : `${atualizada.nome} inativada. O histórico continua no sistema.`,
+        });
+        this.carregar();
+      },
+      error: (e: unknown) => this.aviso.set({ tipo: 'err', texto: mensagemDeErro(e) }),
+    });
+  }
+
+  /** Na edição, CPF e senha não mudam: os campos saem da validação. */
+  private prepararForm(p: Pessoa | null): void {
+    const c = this.form.controls;
+    this.form.reset({
+      nome: p?.nome ?? '',
+      email: p?.email ?? '',
+      perfis: {
+        ADMIN: !!p?.perfis.includes('ADMIN'),
+        GESTOR: !!p?.perfis.includes('GESTOR'),
+        ATE: !!p?.perfis.includes('ATE'),
+      },
+      unidadeId: p?.unidade?.id ?? '',
+      fornecedorId: p?.fornecedor?.id ?? '',
+    });
+    for (const controle of [c.cpf, c.senha]) {
+      if (p) controle.disable();
+      else controle.enable();
+    }
+    if (p && this.ehVoce(p)) c.perfis.disable();
+    else c.perfis.enable();
+  }
+
   protected rotulo(perfil: Perfil): string {
     return rotuloPerfil(perfil);
   }
@@ -85,7 +167,9 @@ export class Pessoas {
     return {
       total: lista.length,
       ativas: lista.filter((p) => p.ativo).length,
+      inativas: lista.filter((p) => !p.ativo).length,
       profissionais: com('ATE'),
+      profissionaisInativos: lista.filter((p) => !p.ativo && p.perfis.includes('ATE')).length,
       gestores: com('GESTOR'),
       admins: com('ADMIN'),
     };
@@ -99,6 +183,7 @@ export class Pessoas {
   protected salvar(): void {
     if (this.enviando()) return;
     const v = this.form.getRawValue();
+    // AC-04: os perfis de quem edita a si mesmo ficam travados, mas seguem no envio.
     const perfis = PERFIS.filter((p) => v.perfis[p]);
     const problema = this.validar(perfis);
     if (problema) {
@@ -106,23 +191,25 @@ export class Pessoas {
       this.aviso.set({ tipo: 'err', texto: problema });
       return;
     }
-    const dados: NovaPessoa = {
-      nome: v.nome.trim(),
-      email: v.email.trim(),
-      cpf: v.cpf.trim(),
-      senha: v.senha,
-      perfis,
-    };
-    if (v.perfis.GESTOR) dados.unidadeId = v.unidadeId;
-    if (v.perfis.ATE) dados.fornecedorId = v.fornecedorId;
+    const vinculo: Pick<PessoaEditada, 'unidadeId' | 'fornecedorId'> = {};
+    if (v.perfis.GESTOR) vinculo.unidadeId = v.unidadeId;
+    if (v.perfis.ATE) vinculo.fornecedorId = v.fornecedorId;
+    const base = { nome: v.nome.trim(), email: v.email.trim(), perfis, ...vinculo };
+    const editada = this.editando();
+    const pedido = editada
+      ? this.api.editarPessoa(editada.id, base)
+      : this.api.criarPessoa({ ...base, cpf: v.cpf.trim(), senha: v.senha } satisfies NovaPessoa);
 
     this.enviando.set(true);
     this.aviso.set(null);
-    this.api.criarPessoa(dados).subscribe({
+    pedido.subscribe({
       next: (p) => {
         this.enviando.set(false);
-        this.form.reset();
-        this.aviso.set({ tipo: 'ok', texto: `Pessoa ${p.nome} cadastrada.` });
+        this.cancelar();
+        this.aviso.set({
+          tipo: 'ok',
+          texto: editada ? `Dados de ${p.nome} salvos.` : `Pessoa ${p.nome} cadastrada.`,
+        });
         this.carregar();
       },
       error: (e: unknown) => {
@@ -163,6 +250,11 @@ export class Pessoas {
       },
     });
   }
+}
+
+function focarNoTopo(seletor: string): void {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => document.querySelector<HTMLElement>(seletor)?.focus({ preventScroll: true }));
 }
 
 function alternarObrigatorio(controle: FormControl<string>, obrigatorio: boolean): void {

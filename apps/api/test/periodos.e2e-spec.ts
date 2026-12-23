@@ -14,7 +14,7 @@ describe('Períodos e faturamento (e2e)', () => {
   const SENHA = 'senha-de-teste';
   const PREFIXO = 'E2E-PER';
   const CNPJ = '00000000000941';
-  const CPFS = ['00000000091', '00000000092', '00000000093', '00000000094'];
+  const CPFS = ['00000000041', '00000000042', '00000000043', '00000000044'];
   const DE_2023 = {
     inicio: { gte: new Date('2023-01-01T00:00:00Z') },
     fim: { lte: new Date('2023-12-31T00:00:00Z') },
