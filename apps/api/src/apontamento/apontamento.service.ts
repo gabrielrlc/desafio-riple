@@ -237,11 +237,15 @@ export async function situacaoDoPeriodo(
   const ciclo = await tx.periodoMensal.findFirst({
     where: { inicio: { lte: data }, fim: { gte: data } },
     select: {
+      status: true,
       periodos: { where: { ordemServicoId: osId }, select: { status: true } },
     },
   });
   if (!ciclo) return 'SEM_PERIODO';
-  return ciclo.periodos[0]?.status === 'FECHADO' ? 'FECHADO' : 'ABERTO';
+  // P6: o ciclo fecha inteiro; o período da OS fechado também conta (PER-01).
+  const fechado =
+    ciclo.status === 'FECHADO' || ciclo.periodos[0]?.status === 'FECHADO';
+  return fechado ? 'FECHADO' : 'ABERTO';
 }
 
 export function paraResposta(a: ApontamentoCompleto) {

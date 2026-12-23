@@ -1,0 +1,40 @@
+/* Larguras fixas: sem rolagem lateral (regra das tabelas). */
+table.faturamento {
+  .col-os {
+    width: 112px;
+  }
+
+  .col-min {
+    width: 78px;
+  }
+
+  .col-valor {
+    width: 104px;
+  }
+}
+
+.seletor {
+  margin-bottom: 16px;
+
+  .field {
+    margin: 0;
+  }
+}
+
+.kpi-badge {
+  display: block;
+  margin-top: 8px;
+  font-size: 16px;
+
+  /* O .kpi span global vira bloco; o selo continua do tamanho do texto. */
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  tr.total td:first-child {
+    display: none;
+  }
+}

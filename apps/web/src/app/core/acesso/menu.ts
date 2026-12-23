@@ -8,6 +8,7 @@ export interface ItemMenu {
 /**
  * Itens do menu de cada perfil, na ordem do protótipo v5. P2: fornecedores e
  * contratos em telas separadas. P3: o administrador tem todas as telas de gestão.
+ * P6: Períodos é só do administrador.
  */
 export const MENU_POR_PERFIL: Readonly<Record<Perfil, readonly ItemMenu[]>> = {
   ADMIN: [
@@ -22,7 +23,6 @@ export const MENU_POR_PERFIL: Readonly<Record<Perfil, readonly ItemMenu[]>> = {
   GESTOR: [
     { rota: 'os', titulo: 'Ordens de serviço' },
     { rota: 'validacao', titulo: 'Validação de horas' },
-    { rota: 'periodos', titulo: 'Períodos' },
     { rota: 'faturamento', titulo: 'Faturamento' },
   ],
   ATE: [

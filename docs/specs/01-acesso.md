@@ -46,12 +46,12 @@ A pessoa entra com e-mail e senha, vê só o menu do(s) seu(s) perfil(is) e a AP
 | Perfil | Itens |
 |---|---|
 | Administrador | Fornecedores; Contratos; Pessoas; Ordens de serviço; Validação de horas; Períodos; Faturamento |
-| Gestor | Ordens de serviço; Validação de horas; Períodos; Faturamento |
+| Gestor | Ordens de serviço; Validação de horas; Faturamento |
 | Profissional | Registrar horas; Meus apontamentos |
 
 Com mais de um perfil, o menu junta os itens, sem repetir (AC-02).
 
-P3: o administrador vê e altera todas as telas de gestão. As telas do profissional (Registrar horas, Meus apontamentos) ficam fora do menu dele até a resposta da sessão de 23/12 (o administrador lança horas em nome do profissional?). A saída de "Períodos" do menu do gestor é o P6, no módulo de períodos.
+P3: o administrador vê e altera todas as telas de gestão. As telas do profissional (Registrar horas, Meus apontamentos) ficam fora do menu dele até a resposta da sessão de 23/12 (D46: não lança, por enquanto). P6: "Períodos" é só do administrador e saiu do menu do gestor.
 
 ## Cenários
 

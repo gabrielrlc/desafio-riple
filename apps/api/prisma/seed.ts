@@ -188,15 +188,26 @@ async function main() {
 
   // Ciclo do dia 21 ao dia 20, como no protótipo v2.
   const ciclos = [
-    { referencia: '2026-11', inicio: '2026-11-21', fim: '2026-12-20' },
-    { referencia: '2026-12', inicio: '2026-12-21', fim: '2027-01-20' },
+    {
+      referencia: '2026-11',
+      nome: 'Novembro/Dezembro 2026',
+      inicio: '2026-11-21',
+      fim: '2026-12-20',
+    },
+    {
+      referencia: '2026-12',
+      nome: 'Dezembro 2026/Janeiro 2027',
+      inicio: '2026-12-21',
+      fim: '2027-01-20',
+    },
   ];
   for (const ciclo of ciclos) {
     const periodoMensal = await prisma.periodoMensal.upsert({
       where: { referencia: ciclo.referencia },
-      update: {},
+      update: { nome: ciclo.nome },
       create: {
         referencia: ciclo.referencia,
+        nome: ciclo.nome,
         inicio: dia(ciclo.inicio),
         fim: dia(ciclo.fim),
       },

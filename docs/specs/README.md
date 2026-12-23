@@ -38,5 +38,5 @@ grep -rn "AP-05" apps/api/src
 | 3 | Ordem de serviço | [03-ordem-servico.md](03-ordem-servico.md) | [#3](https://github.com/gabrielrlc/desafio-riple/issues/3) |
 | 4 | Apontamento de horas | [04-apontamento.md](04-apontamento.md) | [#4](https://github.com/gabrielrlc/desafio-riple/issues/4) |
 | 5 | Aprovação | [05-aprovacao.md](05-aprovacao.md) | [#5](https://github.com/gabrielrlc/desafio-riple/issues/5) |
-| 6 | Períodos e fechamento | _a escrever_ | [#6](https://github.com/gabrielrlc/desafio-riple/issues/6) |
-| 7 | Faturamento | _a escrever_ | [#7](https://github.com/gabrielrlc/desafio-riple/issues/7) |
+| 6 | Períodos e fechamento | [06-periodos.md](06-periodos.md) | [#6](https://github.com/gabrielrlc/desafio-riple/issues/6) |
+| 7 | Faturamento | [07-faturamento.md](07-faturamento.md) | [#7](https://github.com/gabrielrlc/desafio-riple/issues/7) |
