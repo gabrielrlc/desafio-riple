@@ -120,29 +120,6 @@ table.recusados {
   }
 }
 
-/* P10: filtros em linha; no celular, um embaixo do outro. */
-.filtros {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  align-items: flex-end;
-
-  .field {
-    margin: 0;
-  }
-
-  select {
-    max-width: 240px;
-  }
-
-  .resumo {
-    margin-left: auto;
-    color: var(--muted);
-    font-size: 12px;
-    align-self: center;
-  }
-}
-
 /* P7: abas com a contagem. */
 .abas {
   display: flex;
@@ -199,32 +176,12 @@ td.acoes {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .filtros {
-    flex-direction: column;
-    align-items: stretch;
-
-    .field input,
-    .field select {
-      width: 100%;
-      max-width: none;
-    }
-
-    .resumo {
-      margin-left: 0;
-    }
-  }
-
   .abas button {
     padding: 8px 10px;
   }
 }
 
-/* O cartão aberto é o que se edita: borda da cor da ação. */
-.card.em-edicao {
-  border: 2px solid var(--brand);
-  scroll-margin-top: 16px;
-}
-
+/* O cartão de edição (borda azul) vem dos estilos globais. */
 .card.em-recusa {
   border: 2px solid var(--err);
   scroll-margin-top: 16px;

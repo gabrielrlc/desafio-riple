@@ -1,4 +1,12 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Observable, forkJoin, of } from 'rxjs';
 import { SessaoService } from '../../core/acesso/sessao.service';
@@ -54,6 +62,47 @@ const ACOES_STATUS: Readonly<Record<StatusOs, readonly AcaoStatus[]>> = {
   ENCERRADA: [],
 };
 
+/** P11: busca, situação e unidade; vazio é "todas". */
+export interface FiltroOs {
+  texto: string;
+  status: StatusOs | '';
+  unidadeId: string;
+}
+
+const SEM_FILTRO: FiltroOs = { texto: '', status: '', unidadeId: '' };
+
+/** Sem acento e em minúsculas, para a busca não depender da grafia. */
+function normal(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+/** P11: cada palavra da busca precisa aparecer no número, descrição, SEI, contrato ou fornecedor. */
+export function filtrarOs(lista: OrdemServico[], f: FiltroOs): OrdemServico[] {
+  const palavras = normal(f.texto).split(/\s+/).filter(Boolean);
+  return lista.filter((o) => {
+    const alvo = normal(
+      [
+        o.numero,
+        o.descricao,
+        o.processoSei ?? '',
+        o.contrato.numero,
+        o.contrato.fornecedor.razaoSocial,
+      ].join(' '),
+    );
+    return (
+      palavras.every((p) => alvo.includes(p)) &&
+      (!f.status || o.status === f.status) &&
+      (!f.unidadeId || o.unidade.id === f.unidadeId)
+    );
+  });
+}
+
+/** Tempo do destaque da OS recém-aberta (P13). */
+const DESTAQUE_MS = 3000;
+
 type LinhaItem = FormGroup<{
   horas: FormControl<number | null>;
   pessoas: FormGroup<Record<string, FormControl<boolean>>>;
@@ -85,6 +134,18 @@ export class Os {
   );
 
   protected readonly ordens = signal<OrdemServico[]>([]);
+  protected readonly filtro = signal<FiltroOs>(SEM_FILTRO);
+  protected readonly filtradas = computed(() => filtrarOs(this.ordens(), this.filtro()));
+  protected readonly qtdFiltros = computed(
+    () => Object.values(this.filtro()).filter(Boolean).length,
+  );
+  protected readonly situacoes: readonly StatusOs[] = ['ATIVA', 'SUSPENSA', 'ENCERRADA'];
+  /** P12: o formulário só aparece ao clicar em Nova ordem de serviço. */
+  protected readonly novaAberta = signal(false);
+  /** P13: a OS recém-aberta, destacada por alguns segundos. */
+  protected readonly destacada = signal<string | null>(null);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly contratos = signal<Contrato[]>([]);
   /** P3: o administrador vê as OS de todas as unidades. */
   protected readonly ehAdmin = computed(() => this.sessao.perfis().includes('ADMIN'));
@@ -150,6 +211,34 @@ export class Os {
 
   protected acoesStatus(s: StatusOs): readonly AcaoStatus[] {
     return ACOES_STATUS[s];
+  }
+
+  protected mudarFiltro(campo: keyof FiltroOs, valor: string): void {
+    this.filtro.update((f) => ({ ...f, [campo]: valor }));
+  }
+
+  protected limparFiltros(): void {
+    this.filtro.set(SEM_FILTRO);
+  }
+
+  protected abrirNova(): void {
+    this.limpar();
+    this.preEscolherContrato();
+    this.aviso.set(null);
+    this.novaAberta.set(true);
+    afterNextRender(
+      () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.host.nativeElement
+          .querySelector<HTMLElement>('#os-numero')
+          ?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected cancelarNova(): void {
+    this.novaAberta.set(false);
   }
 
   protected percentual(i: ItemOs): number {
@@ -271,11 +360,16 @@ export class Os {
     this.enviando.set(true);
     this.aviso.set(null);
     this.api.criar(dados).subscribe({
-      next: () => {
+      next: (criada) => {
         this.enviando.set(false);
         this.limpar();
-        this.aviso.set({ tipo: 'ok', texto: 'Ordem de serviço aberta.' });
-        this.recarregar();
+        this.novaAberta.set(false);
+        this.filtro.set(SEM_FILTRO);
+        this.aviso.set({
+          tipo: 'ok',
+          texto: `${criada.numero} aberta. Ela está destacada na lista.`,
+        });
+        this.recarregar(criada.id);
       },
       error: (e: unknown) => {
         this.enviando.set(false);
@@ -312,6 +406,21 @@ export class Os {
         this.avisoOs.set({ osId, aviso: { tipo: 'err', texto: mensagemDeErro(e) } });
       },
     });
+  }
+
+  /** P13: rola até a OS nova e tira o destaque depois de alguns segundos. */
+  private destacar(osId: string): void {
+    this.destacada.set(osId);
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLElement>(`[data-os="${osId}"]`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+      { injector: this.injector },
+    );
+    setTimeout(() => {
+      if (this.destacada() === osId) this.destacada.set(null);
+    }, DESTAQUE_MS);
   }
 
   private elegiveis(fornecedorId: string): Pessoa[] {
@@ -390,13 +499,14 @@ export class Os {
   }
 
   /** Depois de abrir uma OS: a lista muda e o disponível dos contratos também. */
-  private recarregar(): void {
+  private recarregar(destacar?: string): void {
     forkJoin({ os: this.api.listar(), contratos: this.cadastros.listarContratos() }).subscribe({
       next: ({ os, contratos }) => {
         this.ordens.set(os);
         this.contratos.set(contratos);
         this.preEscolherContrato();
         this.erroLista.set(null);
+        if (destacar) this.destacar(destacar);
       },
       error: (e: unknown) => this.erroLista.set(mensagemDeErro(e)),
     });
