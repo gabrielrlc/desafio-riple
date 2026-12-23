@@ -321,6 +321,15 @@ input.curto {
  * Assim o formulário abaixo da lista não vai parar no fim de uma página enorme.
  * A área recebe foco (tabindex) para rolar pelo teclado.
  */
+.rolagem,
+.lista-rolagem {
+  /*
+   * Sem isto, o que tem posição absoluta lá dentro (os rótulos .sr-only)
+   * escapa da área, conta na altura da página e deixa um vazio enorme no fim.
+   */
+  position: relative;
+}
+
 .rolagem {
   max-height: 480px;
   overflow-y: auto;
