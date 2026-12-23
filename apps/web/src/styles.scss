@@ -125,6 +125,14 @@ textarea {
     opacity: 0.45;
     cursor: not-allowed;
   }
+
+  /* O botão principal desativado fica cinza, para não parecer clicável. */
+  &:not(.sec):not(.danger):disabled {
+    opacity: 1;
+    background: #d5dbe5;
+    border-color: #d5dbe5;
+    color: #6b7385;
+  }
 }
 
 .msg {

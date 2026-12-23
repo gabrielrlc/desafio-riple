@@ -110,3 +110,30 @@ td.acoes {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* O aviso flutua no canto da tela: aparecer e sumir não move o título nem as tabelas. */
+.avisos {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+
+  .msg.flutuante {
+    margin: 0;
+    border: 1px solid currentColor;
+    pointer-events: auto;
+  }
+}
+
+/* O cartão aberto é o que se edita: borda da cor da ação. */
+.card.em-edicao {
+  border: 2px solid var(--brand);
+  scroll-margin-top: 16px;
+}
+
+.card.em-recusa {
+  border: 2px solid var(--err);
+  scroll-margin-top: 16px;
+}
