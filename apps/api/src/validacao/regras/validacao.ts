@@ -42,6 +42,18 @@ export function motivoParaNaoDesfazer(
   return null;
 }
 
+/** P9: o recusado volta a aguardar enquanto o período está aberto. */
+export function motivoParaNaoDesfazerRecusa(
+  status: StatusApontamento,
+  periodo: SituacaoPeriodo,
+): string | null {
+  if (status !== 'REJEITADO') {
+    return 'Só é possível desfazer a recusa de um apontamento recusado.';
+  }
+  if (periodo === 'FECHADO') return PERIODO_FECHADO;
+  return null;
+}
+
 /** P5: a gestão ajusta o pendente ou o validado, com justificativa. */
 export function motivoParaNaoAjustar(
   status: StatusApontamento,

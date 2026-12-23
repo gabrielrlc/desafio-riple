@@ -261,6 +261,7 @@ export function paraResposta(a: ApontamentoCompleto) {
     status: a.status,
     motivoRejeicao: a.motivoRejeicao,
     justificativaAjuste: a.justificativaAjuste,
+    recusaDesfeita: a.recusaDesfeitaEm !== null,
     minutosAlmoco: a.minutosAlmoco,
     minutosTrabalhados: a.minutosTrabalhados,
     minutosRegulares: a.minutosRegulares,

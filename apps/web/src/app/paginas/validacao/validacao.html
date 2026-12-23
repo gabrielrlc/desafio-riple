@@ -38,7 +38,7 @@
       </small>
     </div>
     <div class="kpi">
-      <span>Período</span>
+      <span>Próximo a fechar</span>
       @if (periodoAtual(); as p) {
         <b class="texto" data-testid="kpi-periodo">{{ p.nome }}</b>
         <small data-testid="kpi-periodo-contexto"
@@ -182,200 +182,409 @@
     </section>
   }
 
-  <section class="card tabela" aria-labelledby="titulo-pendentes">
-    <h3 id="titulo-pendentes">Aguardando validação</h3>
-    <div class="rolagem" tabindex="0" role="region" aria-label="Apontamentos aguardando validação">
-      <table class="cards pendentes" data-testid="tabela-pendentes">
-        <colgroup>
-          <col class="col-sel" />
-          <col />
-          <col class="col-os" />
-          <col class="col-data" />
-          <col class="col-min" />
-          <col class="col-div" />
-          <col class="col-fat" />
-          <col class="col-acoes" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th><span class="sr-only">Selecionar</span></th>
-            <th>Profissional</th>
-            <th>OS e perfil</th>
-            <th>Data e horário</th>
-            <th class="num">Trabalhadas</th>
-            <th>Divisão</th>
-            <th class="num">A faturar</th>
-            <th><span class="sr-only">Ações</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (a of pendentes(); track a.id) {
-            <tr [attr.data-apontamento]="a.id">
-              <td data-label="Selecionar">
-                <input
-                  type="checkbox"
-                  [checked]="marcado(a.id)"
-                  (change)="alternar(a.id, $any($event.target).checked)"
-                  [attr.aria-label]="
-                    'Selecionar apontamento de ' + a.pessoa.nome + ' em ' + fmt.formatarData(a.data)
-                  "
-                  data-testid="sel"
-                />
-              </td>
-              <td data-label="Profissional">
-                <div>
-                  <div class="nome-linha">{{ a.pessoa.nome }}</div>
-                  <div class="hint">{{ a.descricao }}</div>
-                </div>
-              </td>
-              <td data-label="OS e perfil">
-                <div>
-                  <b>{{ a.os.numero }}</b>
-                  <div class="hint">{{ a.perfil }}</div>
-                </div>
-              </td>
-              <td data-label="Data e horário">
-                <div>
-                  {{ fmt.formatarData(a.data) }}
-                  <div class="hint">{{ a.entrada }} às {{ a.saida }}</div>
-                </div>
-              </td>
-              <td data-label="Trabalhadas" class="num">
-                {{ fmt.formatarMinutos(a.minutosTrabalhados) }}
-              </td>
-              <td data-label="Divisão">
-                <app-divisao
-                  [banco]="a.minutosBanco"
-                  [extra]="a.minutosExtra"
-                  [percentual]="a.percentualExtra"
-                />
-              </td>
-              <td data-label="A faturar" class="num">
-                <b data-testid="a-faturar">{{ fmt.formatarMinutos(a.minutosAFaturar) }}</b>
-              </td>
-              <td data-label="" class="acoes">
-                <button
-                  type="button"
-                  class="btn small"
-                  (click)="validar(a)"
-                  data-testid="btn-validar"
-                >
-                  Validar
-                </button>
-                <button
-                  type="button"
-                  class="btn small sec"
-                  (click)="abrirAjuste(a)"
-                  data-testid="btn-editar"
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  class="btn small danger"
-                  (click)="abrirRecusa(a)"
-                  data-testid="btn-recusar"
-                >
-                  Recusar
-                </button>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td class="vazio" colspan="8" data-testid="sem-pendentes">
-                Nenhum apontamento aguardando validação.
-              </td>
-            </tr>
+  <section class="card" aria-label="Filtros">
+    <form class="filtros" (submit)="$event.preventDefault()">
+      <div class="field">
+        <label for="fv-de">Data de</label>
+        <input
+          id="fv-de"
+          type="date"
+          [value]="filtro().de"
+          (input)="mudarFiltro('de', $any($event.target).value)"
+        />
+      </div>
+      <div class="field">
+        <label for="fv-ate">até</label>
+        <input
+          id="fv-ate"
+          type="date"
+          [value]="filtro().ate"
+          (input)="mudarFiltro('ate', $any($event.target).value)"
+        />
+      </div>
+      <div class="field">
+        <label for="fv-pessoa">Profissional</label>
+        <select id="fv-pessoa" (change)="mudarFiltro('pessoaId', $any($event.target).value)">
+          <option value="" [selected]="!filtro().pessoaId">Todos</option>
+          @for (p of opcoesPessoas(); track p.id) {
+            <option [value]="p.id" [selected]="filtro().pessoaId === p.id">{{ p.nome }}</option>
           }
-        </tbody>
-      </table>
-    </div>
-    @if (pendentes().length) {
-      <div class="rodape">
+        </select>
+      </div>
+      <div class="field">
+        <label for="fv-os">Ordem de serviço</label>
+        <select id="fv-os" (change)="mudarFiltro('osId', $any($event.target).value)">
+          <option value="" [selected]="!filtro().osId">Todas</option>
+          @for (o of opcoesOs(); track o.id) {
+            <option [value]="o.id" [selected]="filtro().osId === o.id">{{ o.nome }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="fv-per">Período</label>
+        <select id="fv-per" (change)="mudarFiltro('periodoId', $any($event.target).value)">
+          <option value="" [selected]="!filtro().periodoId">Todos</option>
+          @for (p of opcoesPeriodos(); track p.id) {
+            <option [value]="p.id" [selected]="filtro().periodoId === p.id">
+              {{ p.nome }}{{ p.status === 'FECHADO' ? ' (fechado)' : '' }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
         <button
           type="button"
-          class="btn"
-          (click)="validarSelecionados()"
-          [disabled]="ocupado() || qtdSelecionados() === 0"
-          data-testid="btn-lote"
+          class="btn sec"
+          [disabled]="!qtdFiltros()"
+          (click)="limparFiltros()"
+          data-testid="limpar-filtros"
         >
-          Validar selecionados
+          Limpar filtros
         </button>
       </div>
-    }
+      <span class="resumo" data-testid="resumo-filtros">
+        @if (qtdFiltros()) {
+          {{ qtdFiltros() }} filtro(s) ativo(s), valem para as três abas
+        } @else {
+          Sem filtro: mostrando tudo
+        }
+      </span>
+    </form>
   </section>
 
-  <section class="card tabela" aria-labelledby="titulo-validados">
-    <h3 id="titulo-validados">
-      Validados neste período
-      <span class="badge" data-testid="qtd-validados">{{ validados().length }}</span>
-    </h3>
-    <div
-      class="rolagem"
-      tabindex="0"
-      role="region"
-      aria-label="Apontamentos validados neste período"
-    >
-      <table class="cards validados" data-testid="tabela-validados">
-        <colgroup>
-          <col />
-          <col class="col-data" />
-          <col class="col-div" />
-          <col class="col-fat" />
-          <col class="col-acoes-v" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th>Profissional</th>
-            <th>Data</th>
-            <th>Divisão</th>
-            <th class="num">A faturar</th>
-            <th><span class="sr-only">Ações</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (a of validados(); track a.id) {
-            <tr [attr.data-validado]="a.id">
-              <td data-label="Profissional">
-                <span class="nome-linha">{{ a.pessoa.nome }}</span>
-              </td>
-              <td data-label="Data">{{ fmt.formatarData(a.data) }}</td>
-              <td data-label="Divisão">
-                <app-divisao
-                  [banco]="a.minutosBanco"
-                  [extra]="a.minutosExtra"
-                  [percentual]="a.percentualExtra"
-                />
-              </td>
-              <td data-label="A faturar" class="num">
-                <b>{{ fmt.formatarMinutos(a.minutosAFaturar) }}</b>
-              </td>
-              <td data-label="" class="acoes">
-                <button
-                  type="button"
-                  class="btn small sec"
-                  (click)="abrirAjuste(a)"
-                  data-testid="btn-editar-validado"
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  class="btn small sec"
-                  (click)="desfazer(a)"
-                  data-testid="btn-desfazer"
-                >
-                  Desfazer
-                </button>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td class="vazio" colspan="5" data-testid="sem-validados">Nenhum.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
+  <div class="abas" role="tablist" aria-label="Situação dos apontamentos">
+    @for (t of abas; track t.id) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'aba-' + t.id"
+        [class.ativa]="aba() === t.id"
+        [attr.aria-selected]="aba() === t.id"
+        [attr.aria-controls]="'painel-' + t.id"
+        (click)="aba.set(t.id)"
+        [attr.data-testid]="'aba-' + t.id"
+      >
+        {{ t.rotulo }}
+        <span class="badge" [class.info]="t.id === 'pend' && pendentes().length">{{
+          quantos(t.id)
+        }}</span>
+      </button>
+    }
+  </div>
+
+  @switch (aba()) {
+    @case ('pend') {
+      <section class="card tabela" id="painel-pend" role="tabpanel" aria-labelledby="aba-pend">
+        <div
+          class="rolagem"
+          tabindex="0"
+          role="region"
+          aria-label="Apontamentos aguardando validação"
+        >
+          <table class="cards pendentes" data-testid="tabela-pendentes">
+            <colgroup>
+              <col class="col-sel" />
+              <col />
+              <col class="col-os" />
+              <col class="col-data" />
+              <col class="col-min" />
+              <col class="col-div" />
+              <col class="col-fat" />
+              <col class="col-acoes" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th><span class="sr-only">Selecionar</span></th>
+                <th>Profissional</th>
+                <th>OS e perfil</th>
+                <th>Data e horário</th>
+                <th class="num">Trabalhadas</th>
+                <th>Divisão</th>
+                <th class="num">A faturar</th>
+                <th><span class="sr-only">Ações</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of pendentes(); track a.id) {
+                <tr [attr.data-apontamento]="a.id">
+                  <td data-label="Selecionar">
+                    <input
+                      type="checkbox"
+                      [checked]="marcado(a.id)"
+                      (change)="alternar(a.id, $any($event.target).checked)"
+                      [attr.aria-label]="
+                        'Selecionar apontamento de ' +
+                        a.pessoa.nome +
+                        ' em ' +
+                        fmt.formatarData(a.data)
+                      "
+                      data-testid="sel"
+                    />
+                  </td>
+                  <td data-label="Profissional">
+                    <div>
+                      <div class="nome-linha">{{ a.pessoa.nome }}</div>
+                      <div class="hint">{{ a.descricao }}</div>
+                    </div>
+                  </td>
+                  <td data-label="OS e perfil">
+                    <div>
+                      <b>{{ a.os.numero }}</b>
+                      <div class="hint">{{ a.perfil }}</div>
+                    </div>
+                  </td>
+                  <td data-label="Data e horário">
+                    <div>
+                      {{ fmt.formatarData(a.data) }}
+                      <div class="hint">{{ a.entrada }} às {{ a.saida }}</div>
+                    </div>
+                  </td>
+                  <td data-label="Trabalhadas" class="num">
+                    {{ fmt.formatarMinutos(a.minutosTrabalhados) }}
+                  </td>
+                  <td data-label="Divisão">
+                    <app-divisao
+                      [banco]="a.minutosBanco"
+                      [extra]="a.minutosExtra"
+                      [percentual]="a.percentualExtra"
+                    />
+                  </td>
+                  <td data-label="A faturar" class="num">
+                    <b data-testid="a-faturar">{{ fmt.formatarMinutos(a.minutosAFaturar) }}</b>
+                  </td>
+                  <td data-label="" class="acoes">
+                    <button
+                      type="button"
+                      class="btn small"
+                      (click)="validar(a)"
+                      data-testid="btn-validar"
+                    >
+                      Validar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn small sec"
+                      (click)="abrirAjuste(a)"
+                      data-testid="btn-editar"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn small danger"
+                      (click)="abrirRecusa(a)"
+                      data-testid="btn-recusar"
+                    >
+                      Recusar
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="vazio" colspan="8" data-testid="sem-pendentes">
+                    Nenhum apontamento aguardando validação{{
+                      qtdFiltros() ? ' com estes filtros' : ''
+                    }}.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (pendentes().length) {
+          <div class="rodape">
+            <span class="hint" data-testid="qtd-selecionados">
+              @if (qtdSelecionados()) {
+                {{ qtdSelecionados() }} selecionado(s)
+              } @else {
+                Nenhum selecionado
+              }
+            </span>
+            <button
+              type="button"
+              class="btn"
+              (click)="validarSelecionados()"
+              [disabled]="ocupado() || qtdSelecionados() === 0"
+              data-testid="btn-lote"
+            >
+              Validar selecionados
+            </button>
+          </div>
+        }
+      </section>
+    }
+    @case ('val') {
+      <section class="card tabela" id="painel-val" role="tabpanel" aria-labelledby="aba-val">
+        <div class="rolagem" tabindex="0" role="region" aria-label="Apontamentos validados">
+          <table class="cards validados" data-testid="tabela-validados">
+            <colgroup>
+              <col />
+              <col class="col-os" />
+              <col class="col-data" />
+              <col class="col-div" />
+              <col class="col-fat" />
+              <col class="col-acoes-v" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Profissional</th>
+                <th>OS e perfil</th>
+                <th>Data e horário</th>
+                <th>Divisão</th>
+                <th class="num">A faturar e período</th>
+                <th><span class="sr-only">Ações</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of validados(); track a.id) {
+                <tr [attr.data-validado]="a.id">
+                  <ng-container *ngTemplateOutlet="base; context: { $implicit: a }" />
+                  <td data-label="Divisão">
+                    <app-divisao
+                      [banco]="a.minutosBanco"
+                      [extra]="a.minutosExtra"
+                      [percentual]="a.percentualExtra"
+                    />
+                  </td>
+                  <td data-label="A faturar e período" class="num">
+                    <div>
+                      <b>{{ fmt.formatarMinutos(a.minutosAFaturar) }}</b>
+                      <ng-container *ngTemplateOutlet="rotuloPeriodo; context: { $implicit: a }" />
+                    </div>
+                  </td>
+                  <td data-label="" class="acoes">
+                    @if (a.periodo?.fechado) {
+                      <span class="hint" data-testid="so-consulta"
+                        >Período fechado: só consulta</span
+                      >
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn small sec"
+                        (click)="abrirAjuste(a)"
+                        data-testid="btn-editar-validado"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn small sec"
+                        (click)="desfazer(a)"
+                        data-testid="btn-desfazer"
+                      >
+                        Desfazer
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="vazio" colspan="6" data-testid="sem-validados">
+                    Nenhum apontamento validado{{ qtdFiltros() ? ' com estes filtros' : '' }}.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+    @case ('rec') {
+      <section class="card tabela" id="painel-rec" role="tabpanel" aria-labelledby="aba-rec">
+        <div class="rolagem" tabindex="0" role="region" aria-label="Apontamentos recusados">
+          <table class="cards recusados" data-testid="tabela-recusados">
+            <colgroup>
+              <col />
+              <col class="col-os" />
+              <col class="col-data" />
+              <col class="col-min" />
+              <col class="col-motivo" />
+              <col class="col-acoes-r" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Profissional</th>
+                <th>OS e perfil</th>
+                <th>Data e horário</th>
+                <th class="num">Trabalhadas</th>
+                <th>Motivo da recusa</th>
+                <th><span class="sr-only">Ações</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of recusados(); track a.id) {
+                <tr [attr.data-recusado]="a.id">
+                  <ng-container *ngTemplateOutlet="base; context: { $implicit: a }" />
+                  <td data-label="Trabalhadas" class="num">
+                    {{ fmt.formatarMinutos(a.minutosTrabalhados) }}
+                  </td>
+                  <td data-label="Motivo da recusa">
+                    <div>
+                      <span data-testid="motivo">{{ a.motivoRejeicao }}</span>
+                      @if (a.avaliadoPor) {
+                        <div class="hint" data-testid="recusado-por">
+                          por {{ a.avaliadoPor.nome
+                          }}{{ a.avaliadoEm ? ' em ' + fmt.diaEmSaoPaulo(a.avaliadoEm) : '' }}
+                        </div>
+                      }
+                      <ng-container *ngTemplateOutlet="rotuloPeriodo; context: { $implicit: a }" />
+                    </div>
+                  </td>
+                  <td data-label="" class="acoes">
+                    @if (a.periodo?.fechado) {
+                      <span class="hint" data-testid="so-consulta"
+                        >Período fechado: só consulta</span
+                      >
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn small sec"
+                        (click)="desfazerRecusa(a)"
+                        data-testid="btn-desfazer-recusa"
+                      >
+                        Desfazer recusa
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="vazio" colspan="6" data-testid="sem-recusados">
+                    Nenhum apontamento recusado{{ qtdFiltros() ? ' com estes filtros' : '' }}.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
 }
+
+<ng-template #base let-a>
+  <td data-label="Profissional">
+    <div>
+      <div class="nome-linha">{{ a.pessoa.nome }}</div>
+      <div class="hint">{{ a.descricao }}</div>
+    </div>
+  </td>
+  <td data-label="OS e perfil">
+    <div>
+      <b>{{ a.os.numero }}</b>
+      <div class="hint">{{ a.perfil }}</div>
+    </div>
+  </td>
+  <td data-label="Data e horário">
+    <div>
+      {{ fmt.formatarData(a.data) }}
+      <div class="hint">{{ a.entrada }} às {{ a.saida }}</div>
+    </div>
+  </td>
+</ng-template>
+
+<ng-template #rotuloPeriodo let-a>
+  @if (a.periodo; as per) {
+    <div class="hint">{{ per.nome }}{{ per.fechado ? ' · fechado' : '' }}</div>
+  }
+</ng-template>

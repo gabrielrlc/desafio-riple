@@ -460,6 +460,119 @@ describe('Validação de horas (e2e)', () => {
     );
   });
 
+  it('P7 e P8: recusados com motivo e validados de período fechado na lista', async () => {
+    const recusado = await apontamento({ status: 'REJEITADO' });
+    await prisma.apontamento.update({
+      where: { id: recusado },
+      data: { avaliadoPorId: ids.gestor, avaliadoEm: new Date() },
+    });
+    const fechado = await apontamento({
+      data: '2025-02-10',
+      status: 'VALIDADO',
+    });
+    const res = await como('gestor', http().get('/api/validacao')).expect(200);
+    const r = res.body.recusados.find((a: { id: string }) => a.id === recusado);
+    expect(r).toMatchObject({
+      motivoRejeicao: 'Recusado antes',
+      avaliadoPor: { nome: 'Pessoa gestor' },
+      periodo: { nome: `${PREFIXO}-2025-01`, fechado: false },
+    });
+    expect(r.avaliadoEm).toBeTruthy();
+    const v = res.body.validados.find((a: { id: string }) => a.id === fechado);
+    expect(v).toMatchObject({
+      periodo: { nome: `${PREFIXO}-2025-02`, fechado: true },
+    });
+  });
+
+  it('P9: desfazer a recusa volta a aguardar e o profissional vê o aviso', async () => {
+    const id = await apontamento({ status: 'REJEITADO' });
+    const res = await como(
+      'gestor',
+      http().post(`/api/validacao/${id}/desfazer-recusa`),
+    ).expect(200);
+    expect(res.body).toMatchObject({
+      status: 'ENVIADO',
+      motivoRejeicao: null,
+      recusaDesfeita: true,
+    });
+    const gravado = await prisma.apontamento.findUniqueOrThrow({
+      where: { id },
+    });
+    expect(gravado.avaliadoPorId).toBeNull();
+    const meus = await como('ana', http().get('/api/apontamentos')).expect(200);
+    expect(
+      meus.body.find((a: { id: string }) => a.id === id).recusaDesfeita,
+    ).toBe(true);
+  });
+
+  it('P9: período fechado e pendente não têm a recusa desfeita', async () => {
+    const fechado = await apontamento({
+      data: '2025-02-10',
+      status: 'REJEITADO',
+    });
+    const erro = await como(
+      'gestor',
+      http().post(`/api/validacao/${fechado}/desfazer-recusa`),
+    ).expect(400);
+    expect(erro.body.message).toBe(
+      'Esta data pertence a um período já fechado.',
+    );
+    const pendente = await apontamento();
+    const outro = await como(
+      'gestor',
+      http().post(`/api/validacao/${pendente}/desfazer-recusa`),
+    ).expect(400);
+    expect(outro.body.message).toBe(
+      'Só é possível desfazer a recusa de um apontamento recusado.',
+    );
+  });
+
+  it('P9: sem saldo ou com horário que coincide, a recusa continua', async () => {
+    // 36h validadas no perfil de 40h: as 8h recusadas não cabem mais.
+    await apontamento({
+      data: '2025-01-20',
+      status: 'VALIDADO',
+      regulares: 36 * 60,
+      saida: 1020,
+    });
+    const semSaldo = await apontamento({ status: 'REJEITADO' });
+    const erro = await como(
+      'gestor',
+      http().post(`/api/validacao/${semSaldo}/desfazer-recusa`),
+    ).expect(400);
+    expect(erro.body.message).toMatch(
+      /^Não foi possível desfazer a recusa: Saldo insuficiente/,
+    );
+    const continua = await prisma.apontamento.findUniqueOrThrow({
+      where: { id: semSaldo },
+    });
+    expect(continua.status).toBe('REJEITADO');
+
+    await prisma.apontamento.deleteMany({
+      where: { itemOs: { ordemServicoId: ids.os } },
+    });
+    const recusado = await apontamento({
+      data: '2025-01-15',
+      status: 'REJEITADO',
+    });
+    await apontamento({ data: '2025-01-15', itemOsId: ids.item2 });
+    const coincide = await como(
+      'gestor',
+      http().post(`/api/validacao/${recusado}/desfazer-recusa`),
+    ).expect(400);
+    expect(coincide.body.message).toBe(
+      'Não foi possível desfazer a recusa: Este horário coincide com outro apontamento do mesmo profissional no mesmo dia.',
+    );
+  });
+
+  it('P9: gestor de fora da árvore não desfaz a recusa: 403', async () => {
+    const id = await apontamento({ status: 'REJEITADO' });
+    await como(
+      'outro',
+      http().post(`/api/validacao/${id}/desfazer-recusa`),
+    ).expect(403);
+  });
+
   it('P5: as opções de edição trazem os perfis da pessoa', async () => {
     const id = await apontamento();
     const res = await como(

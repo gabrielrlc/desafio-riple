@@ -23,6 +23,7 @@ function apontamento(id: string, extra: Partial<Apontamento> = {}): Apontamento 
     status: 'ENVIADO',
     motivoRejeicao: null,
     justificativaAjuste: null,
+    recusaDesfeita: false,
     minutosAlmoco: 60,
     minutosTrabalhados: 480,
     minutosRegulares: 480,
@@ -175,6 +176,13 @@ describe('Meus apontamentos', () => {
       'Ajustado pela gestão: Saiu às 16h, e não às 17h',
     );
     expect(linha('a9').querySelector('[data-testid="ajuste"]')?.classList).toContain('hint');
+  });
+
+  it('P9: mostra que a gestão desfez a recusa', async () => {
+    await abrir([apontamento('a8', { recusaDesfeita: true })]);
+    expect(linha('a8').querySelector('[data-testid="recusa-desfeita"]')?.textContent?.trim()).toBe(
+      'A gestão desfez a recusa',
+    );
   });
 
   it('P1: o profissional só acompanha, sem corrigir nem excluir', async () => {

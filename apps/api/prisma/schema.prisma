@@ -251,6 +251,8 @@ model Apontamento {
   ajustadoPorId        String?             @map("ajustado_por_id") @db.Uuid
   ajustadoPor          Pessoa?             @relation("ApontamentoAjustador", fields: [ajustadoPorId], references: [id], onDelete: Restrict)
   ajustadoEm           DateTime?           @map("ajustado_em") @db.Timestamptz
+  /// P9: quando a gestão desfez a recusa; o profissional vê o aviso.
+  recusaDesfeitaEm     DateTime?           @map("recusa_desfeita_em") @db.Timestamptz
   periodoFaturamentoId String?             @map("periodo_faturamento_id") @db.Uuid
   periodoFaturamento   PeriodoFaturamento? @relation(fields: [periodoFaturamentoId], references: [id], onDelete: SetNull)
   criadoEm             DateTime            @default(now()) @map("criado_em") @db.Timestamptz

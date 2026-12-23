@@ -7,6 +7,7 @@ import {
   Injector,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
@@ -14,6 +15,7 @@ import { SessaoService } from '../../core/acesso/sessao.service';
 import { Aviso, mensagemDeErro } from '../../core/api/erro';
 import {
   ApontamentoParaValidar,
+  ListaValidacao,
   OpcaoAjuste,
   ValidacaoService,
 } from '../../core/api/validacao.service';
@@ -23,10 +25,57 @@ import { formatarData, formatarMinutos } from '../../core/formato';
 import { Divisao } from '../../core/ui/divisao';
 import { AvisoFlutuante } from '../../core/ui/aviso';
 
-/** APR-01 a APR-05 e P5: a gestão valida, ajusta, recusa e desfaz. */
+type Aba = 'pend' | 'val' | 'rec';
+
+/** Momento da API (ISO, UTC) como dia em São Paulo: "15/12/2026". */
+function diaEmSaoPaulo(iso: string): string {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
+}
+
+/** P10: data de e até, profissional, OS e período; vazio é "todos". */
+export interface FiltroValidacao {
+  de: string;
+  ate: string;
+  pessoaId: string;
+  osId: string;
+  periodoId: string;
+}
+
+const SEM_FILTRO: FiltroValidacao = { de: '', ate: '', pessoaId: '', osId: '', periodoId: '' };
+
+/** P10: os filtros se combinam; a mesma regra vale para as três abas. */
+export function filtrar(
+  lista: ApontamentoParaValidar[],
+  f: FiltroValidacao,
+): ApontamentoParaValidar[] {
+  return lista.filter(
+    (a) =>
+      (!f.de || a.data >= f.de) &&
+      (!f.ate || a.data <= f.ate) &&
+      (!f.pessoaId || a.pessoa.id === f.pessoaId) &&
+      (!f.osId || a.os.id === f.osId) &&
+      (!f.periodoId || a.periodo?.id === f.periodoId),
+  );
+}
+
+function distintos(
+  lista: ApontamentoParaValidar[],
+  chave: (a: ApontamentoParaValidar) => { id: string; nome: string },
+): { id: string; nome: string }[] {
+  const mapa = new Map<string, string>();
+  for (const a of lista) {
+    const { id, nome } = chave(a);
+    mapa.set(id, nome);
+  }
+  return [...mapa]
+    .map(([id, nome]) => ({ id, nome }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+/** APR-01 a APR-05, P5 e P7 a P10: a gestão valida, ajusta, recusa e desfaz. */
 @Component({
   selector: 'app-validacao',
-  imports: [ReactiveFormsModule, Divisao, AvisoFlutuante],
+  imports: [ReactiveFormsModule, NgTemplateOutlet, Divisao, AvisoFlutuante],
   templateUrl: './validacao.html',
   styleUrl: './validacao.scss',
 })
@@ -35,11 +84,34 @@ export class Validacao {
   private readonly sessao = inject(SessaoService);
   private readonly periodosApi = inject(PeriodosService);
 
-  protected readonly fmt = { formatarData, formatarMinutos };
+  protected readonly fmt = { formatarData, formatarMinutos, diaEmSaoPaulo };
   protected readonly hoje = hojeEmSaoPaulo();
 
-  protected readonly pendentes = signal<ApontamentoParaValidar[]>([]);
-  protected readonly validados = signal<ApontamentoParaValidar[]>([]);
+  /** Listas como vieram da API: os filtros (P10) valem sobre elas. */
+  private readonly todos = signal<ListaValidacao>({ pendentes: [], validados: [], recusados: [] });
+  protected readonly aba = signal<Aba>('pend');
+  protected readonly filtro = signal<FiltroValidacao>(SEM_FILTRO);
+  protected readonly periodos = signal<Periodo[]>([]);
+
+  protected readonly pendentes = computed(() => filtrar(this.todos().pendentes, this.filtro()));
+  protected readonly validados = computed(() => filtrar(this.todos().validados, this.filtro()));
+  protected readonly recusados = computed(() => filtrar(this.todos().recusados, this.filtro()));
+  protected readonly qtdFiltros = computed(
+    () => Object.values(this.filtro()).filter(Boolean).length,
+  );
+
+  /** P10: opções tiradas das próprias listas, que já são só das OS da pessoa. */
+  protected readonly opcoesPessoas = computed(() => distintos(this.linhas(), (a) => a.pessoa));
+  protected readonly opcoesOs = computed(() =>
+    distintos(this.linhas(), (a) => ({ id: a.os.id, nome: a.os.numero })),
+  );
+  protected readonly opcoesPeriodos = computed(() =>
+    [...this.periodos()].sort((a, b) => b.inicio.localeCompare(a.inicio)),
+  );
+  private readonly linhas = computed(() => {
+    const t = this.todos();
+    return [...t.pendentes, ...t.validados, ...t.recusados];
+  });
   protected readonly carregando = signal(true);
   protected readonly erroLista = signal<string | null>(null);
   protected readonly aviso = signal<Aviso | null>(null);
@@ -102,6 +174,7 @@ export class Validacao {
     this.carregar();
     this.periodosApi.periodosDoFaturamento().subscribe({
       next: (lista) => {
+        this.periodos.set(lista);
         const abertos = lista
           .filter((p) => p.status === 'ABERTO')
           .sort((a, b) => a.inicio.localeCompare(b.inicio));
@@ -110,6 +183,33 @@ export class Validacao {
       // O indicador do período é só informativo: sem ele, a tela segue.
       error: () => this.periodoAtual.set(null),
     });
+  }
+
+  protected readonly abas: { id: Aba; rotulo: string }[] = [
+    { id: 'pend', rotulo: 'Aguardando validação' },
+    { id: 'val', rotulo: 'Validados' },
+    { id: 'rec', rotulo: 'Recusados' },
+  ];
+
+  protected quantos(qual: Aba): number {
+    if (qual === 'pend') return this.pendentes().length;
+    return qual === 'val' ? this.validados().length : this.recusados().length;
+  }
+
+  protected mudarFiltro(campo: keyof FiltroValidacao, valor: string): void {
+    this.filtro.update((f) => ({ ...f, [campo]: valor }));
+  }
+
+  protected limparFiltros(): void {
+    this.filtro.set(SEM_FILTRO);
+  }
+
+  /** P9: o recusado volta a aguardar; a API confere saldo, dia e período de novo. */
+  protected desfazerRecusa(a: ApontamentoParaValidar): void {
+    this.executar(
+      this.api.desfazerRecusa(a.id),
+      'Recusa desfeita: o apontamento voltou a aguardar validação.',
+    );
   }
 
   protected marcado(id: string): boolean {
@@ -233,8 +333,7 @@ export class Validacao {
   private carregar(): void {
     this.api.listar().subscribe({
       next: (lista) => {
-        this.pendentes.set(lista.pendentes);
-        this.validados.set(lista.validados);
+        this.todos.set(lista);
         this.erroLista.set(null);
         this.carregando.set(false);
       },

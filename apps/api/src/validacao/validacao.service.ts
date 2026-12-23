@@ -27,6 +27,7 @@ import {
   horasAFaturar,
   motivoParaNaoAjustar,
   motivoParaNaoDesfazer,
+  motivoParaNaoDesfazerRecusa,
   motivoParaNaoRecusar,
   motivoParaNaoValidar,
 } from './regras/validacao.js';
@@ -54,6 +55,7 @@ const DA_OS = {
 
 const LISTA = {
   pessoa: { select: { id: true, nome: true } },
+  avaliadoPor: { select: { id: true, nome: true } },
   itemOs: {
     select: {
       id: true,
@@ -74,24 +76,36 @@ type Tx = Prisma.TransactionClient;
 export class ValidacaoService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** APR-02: pendentes e validados (de período aberto) das OS que a pessoa gerencia. */
+  /** APR-02, P7 e P8: as três abas, de todos os períodos, das OS que a pessoa gerencia. */
   async listar(usuario: UsuarioSessao) {
     const os = await this.osVisiveis(usuario);
-    const lista = await this.prisma.apontamento.findMany({
-      where: {
-        itemOs: { ordemServico: os },
-        OR: [
-          { status: 'ENVIADO' },
-          { status: 'VALIDADO', periodoFaturamentoId: null },
-        ],
-      },
-      include: LISTA,
-      orderBy: [{ data: 'asc' }, { entradaMinuto: 'asc' }],
-    });
-    const itens = lista.map(paraLinha);
+    const [lista, ciclos] = await Promise.all([
+      this.prisma.apontamento.findMany({
+        where: { itemOs: { ordemServico: os } },
+        include: LISTA,
+        orderBy: [{ data: 'asc' }, { entradaMinuto: 'asc' }],
+      }),
+      this.prisma.periodoMensal.findMany({
+        select: {
+          id: true,
+          nome: true,
+          inicio: true,
+          fim: true,
+          status: true,
+          periodos: {
+            where: { status: 'FECHADO' },
+            select: { ordemServicoId: true },
+          },
+        },
+      }),
+    ]);
+    const itens = lista.map((a) => paraLinha(a, ciclos));
+    const recentes = (status: string) =>
+      itens.filter((a) => a.status === status).reverse();
     return {
       pendentes: itens.filter((a) => a.status === 'ENVIADO'),
-      validados: itens.filter((a) => a.status === 'VALIDADO').reverse(),
+      validados: recentes('VALIDADO'),
+      recusados: recentes('REJEITADO'),
     };
   }
 
@@ -210,6 +224,71 @@ export class ValidacaoService {
     return paraResposta(salvo);
   }
 
+  /**
+   * P9: o recusado volta a aguardar. As horas tinham voltado ao saldo, então
+   * valem de novo as checagens do registro, sem contar o próprio apontamento.
+   */
+  async desfazerRecusa(usuario: UsuarioSessao, id: string) {
+    const salvo = await this.prisma.$transaction(async (tx) => {
+      const a = await this.buscar(tx, id);
+      const os = a.itemOs.ordemServico;
+      await this.exigirGestao(usuario, os.unidadeId);
+      const periodo = await situacaoDoPeriodo(tx, os.id, a.data);
+      const erroStatus = motivoParaNaoDesfazerRecusa(a.status, periodo);
+      if (erroStatus) throw new BadRequestException(erroStatus);
+
+      const item = await tx.itemOS.findUniqueOrThrow({
+        where: { id: a.itemOsId },
+        select: { id: true, quantidadeMinutos: true },
+      });
+      const percentual = percentualEfetivo(os.contrato.percentualHoraExtra);
+      // D18: trava o perfil para o saldo não passar do limite.
+      await tx.$queryRaw`SELECT id FROM itens_os WHERE id = ${item.id}::uuid FOR UPDATE`;
+      const [outros, consumo] = await Promise.all([
+        this.outrosDoDia(tx, a.pessoaId, a.data, a.id),
+        tx.apontamento.findMany({
+          where: { itemOsId: item.id, id: { not: a.id } },
+          select: CONSUMO,
+        }),
+      ]);
+      const erro = verificarApontamento({
+        hoje: hojeEmSaoPaulo(),
+        data: dataIso(a.data),
+        entradaMinuto: a.entradaMinuto,
+        saidaMinuto: a.saidaMinuto,
+        descricao: a.descricao,
+        os: {
+          status: os.status,
+          inicio: dataIso(os.inicio),
+          fim: dataIso(os.fim),
+        },
+        periodo,
+        outrosDoDia: outros,
+        saldoMinutos: saldoDoItem(item.quantidadeMinutos, consumo, percentual)
+          .saldoMinutos,
+        percentualExtra: percentual,
+        porGestao: true,
+      });
+      if (erro) {
+        throw new BadRequestException(
+          `Não foi possível desfazer a recusa: ${erro}`,
+        );
+      }
+      return tx.apontamento.update({
+        where: { id },
+        data: {
+          status: 'ENVIADO',
+          motivoRejeicao: null,
+          avaliadoPorId: null,
+          avaliadoEm: null,
+          recusaDesfeitaEm: new Date(),
+        },
+        include: INCLUIR,
+      });
+    });
+    return paraResposta(salvo);
+  }
+
   /** P5: a gestão ajusta o apontamento com as mesmas checagens do registro. */
   async ajustar(usuario: UsuarioSessao, id: string, pedido: AjustePedido) {
     const entradaMinuto = paraMinutos(pedido.entrada);
@@ -245,19 +324,7 @@ export class ValidacaoService {
       await tx.$queryRaw`SELECT id FROM itens_os WHERE id = ${item.id}::uuid FOR UPDATE`;
       const [periodo, outros, consumo] = await Promise.all([
         situacaoDoPeriodo(tx, os.id, data),
-        tx.apontamento.findMany({
-          where: {
-            pessoaId: a.pessoaId,
-            data,
-            status: { not: 'REJEITADO' },
-            id: { not: a.id },
-          },
-          select: {
-            entradaMinuto: true,
-            saidaMinuto: true,
-            minutosTrabalhados: true,
-          },
-        }),
+        this.outrosDoDia(tx, a.pessoaId, data, a.id),
         tx.apontamento.findMany({
           where: { itemOsId: item.id, id: { not: a.id } },
           select: CONSUMO,
@@ -321,6 +388,23 @@ export class ValidacaoService {
     return paraResposta(salvo);
   }
 
+  /** Os outros apontamentos que contam no dia do profissional. */
+  private outrosDoDia(tx: Tx, pessoaId: string, data: Date, exceto: string) {
+    return tx.apontamento.findMany({
+      where: {
+        pessoaId,
+        data,
+        status: { not: 'REJEITADO' },
+        id: { not: exceto },
+      },
+      select: {
+        entradaMinuto: true,
+        saidaMinuto: true,
+        minutosTrabalhados: true,
+      },
+    });
+  }
+
   private async itemDestino(tx: Tx, a: ApontamentoDaLista, itemOsId: string) {
     const item = itemOsId
       ? await tx.itemOS
@@ -377,7 +461,28 @@ export class ValidacaoService {
   }
 }
 
-function paraLinha(a: ApontamentoDaLista) {
+interface Ciclo {
+  id: string;
+  nome: string;
+  inicio: Date;
+  fim: Date;
+  status: 'ABERTO' | 'FECHADO';
+  periodos: { ordemServicoId: string }[];
+}
+
+/** P8: o período da data e se ele já fechou para a OS (o ciclo todo ou a OS). */
+function periodoDaLinha(a: ApontamentoDaLista, ciclos: Ciclo[]) {
+  const ciclo = ciclos.find((c) => c.inicio <= a.data && c.fim >= a.data);
+  if (!ciclo) return null;
+  const osId = a.itemOs.ordemServico.id;
+  const fechado =
+    ciclo.status === 'FECHADO' ||
+    ciclo.periodos.some((p) => p.ordemServicoId === osId) ||
+    a.periodoFaturamentoId !== null;
+  return { id: ciclo.id, nome: ciclo.nome, fechado };
+}
+
+function paraLinha(a: ApontamentoDaLista, ciclos: Ciclo[]) {
   const os = a.itemOs.ordemServico;
   const percentual =
     a.percentualExtra ?? percentualEfetivo(os.contrato.percentualHoraExtra);
@@ -391,6 +496,9 @@ function paraLinha(a: ApontamentoDaLista) {
       },
     }),
     pessoa: a.pessoa,
+    avaliadoPor: a.avaliadoPor,
+    avaliadoEm: a.avaliadoEm?.toISOString() ?? null,
+    periodo: periodoDaLinha(a, ciclos),
     percentualExtra: percentual,
     minutosAFaturar:
       a.minutosFaturaveis ??
