@@ -96,17 +96,11 @@
         </button>
       </div>
     </form>
-    @if (avisoFornecedor(); as aviso) {
-      <div
-        class="msg"
-        [class.ok]="aviso.tipo === 'ok'"
-        [class.err]="aviso.tipo === 'err'"
-        role="status"
-        data-testid="aviso-fornecedor"
-      >
-        {{ aviso.texto }}
-      </div>
-    }
+    <app-aviso
+      [aviso]="avisoFornecedor()"
+      testid="aviso-fornecedor"
+      (fechou)="avisoFornecedor.set(null)"
+    />
   </section>
 } @else {
   @let rc = resumoContratos();
@@ -296,16 +290,10 @@
         </button>
       </div>
     </form>
-    @if (avisoContrato(); as aviso) {
-      <div
-        class="msg"
-        [class.ok]="aviso.tipo === 'ok'"
-        [class.err]="aviso.tipo === 'err'"
-        role="status"
-        data-testid="aviso-contrato"
-      >
-        {{ aviso.texto }}
-      </div>
-    }
+    <app-aviso
+      [aviso]="avisoContrato()"
+      testid="aviso-contrato"
+      (fechou)="avisoContrato.set(null)"
+    />
   </section>
 }

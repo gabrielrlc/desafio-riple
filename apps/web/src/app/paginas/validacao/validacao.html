@@ -1,16 +1,4 @@
-<div class="avisos">
-  @if (aviso(); as a) {
-    <div
-      class="msg flutuante"
-      [class.ok]="a.tipo === 'ok'"
-      [class.err]="a.tipo === 'err'"
-      role="status"
-      data-testid="aviso-validacao"
-    >
-      {{ a.texto }}
-    </div>
-  }
-</div>
+<app-aviso [aviso]="aviso()" testid="aviso-validacao" (fechou)="aviso.set(null)" />
 
 <h2>Validação de horas</h2>
 <p class="sub" data-testid="subtitulo">

@@ -19,6 +19,7 @@ import {
   StatusOs,
 } from '../../core/api/os.service';
 import { formatarData, formatarMinutos } from '../../core/formato';
+import { AvisoFlutuante } from '../../core/ui/aviso';
 
 /** Consumo a partir do qual a barrinha do saldo fica em alerta. */
 export const PERCENTUAL_ALERTA = 80;
@@ -67,7 +68,7 @@ interface Dados {
 
 @Component({
   selector: 'app-os',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AvisoFlutuante],
   templateUrl: './os.html',
   styleUrl: './os.scss',
 })

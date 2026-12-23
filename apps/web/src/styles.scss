@@ -666,3 +666,19 @@ td input[type='checkbox'] {
     }
   }
 }
+
+/* O aviso flutua no canto da tela: aparecer e sumir não move o título nem as tabelas. */
+.avisos {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+
+  .msg.flutuante {
+    margin: 0;
+    border: 1px solid currentColor;
+    pointer-events: auto;
+  }
+}

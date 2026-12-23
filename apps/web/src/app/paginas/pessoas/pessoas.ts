@@ -11,12 +11,13 @@ import {
   Unidade,
 } from '../../core/api/cadastros.service';
 import { Aviso, mensagemDeErro } from '../../core/api/erro';
+import { AvisoFlutuante } from '../../core/ui/aviso';
 
 export const PERFIS: readonly Perfil[] = ['ADMIN', 'GESTOR', 'ATE'];
 
 @Component({
   selector: 'app-pessoas',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AvisoFlutuante],
   templateUrl: './pessoas.html',
 })
 export class Pessoas {

@@ -179,7 +179,8 @@ describe('Validação de horas', () => {
     expect(aviso.parentElement?.querySelector('h2')).toBeNull();
   });
 
-  it('P5: Editar no validado leva ao formulário destacado, com o foco na data', async () => {
+  it('P5: Editar no validado volta ao topo, com o formulário destacado e o foco na data', async () => {
+    const rolar = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     await abrir();
     await clicar(q('[data-validado="v1"] [data-testid="btn-editar-validado"]'));
     http.expectOne('/api/validacao/v1/opcoes').flush([]);
@@ -187,6 +188,8 @@ describe('Validação de horas', () => {
     const card = q('[data-testid="card-ajuste"]');
     expect(card.classList.contains('em-edicao')).toBe(true);
     expect(document.activeElement?.id).toBe('ed-data');
+    expect(rolar).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    rolar.mockRestore();
   });
 
   it('APR-05: Validar selecionados fica desativado até marcar um e manda só os marcados', async () => {

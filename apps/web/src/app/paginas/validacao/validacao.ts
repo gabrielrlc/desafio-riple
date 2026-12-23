@@ -2,7 +2,6 @@ import {
   afterNextRender,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
   inject,
   Injector,
@@ -22,11 +21,12 @@ import { Periodo, PeriodosService } from '../../core/api/periodos.service';
 import { calcularQuadro, hojeEmSaoPaulo } from '../../core/apontamento/calculo';
 import { formatarData, formatarMinutos } from '../../core/formato';
 import { Divisao } from '../../core/ui/divisao';
+import { AvisoFlutuante } from '../../core/ui/aviso';
 
 /** APR-01 a APR-05 e P5: a gestão valida, ajusta, recusa e desfaz. */
 @Component({
   selector: 'app-validacao',
-  imports: [ReactiveFormsModule, Divisao],
+  imports: [ReactiveFormsModule, Divisao, AvisoFlutuante],
   templateUrl: './validacao.html',
   styleUrl: './validacao.scss',
 })
@@ -57,7 +57,6 @@ export class Validacao {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  private temporizador: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly ehAdmin = computed(() => this.sessao.perfis().includes('ADMIN'));
 
@@ -97,7 +96,6 @@ export class Validacao {
   });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.temporizador));
     this.formAjuste.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.valoresAjuste.set(this.formAjuste.getRawValue()));
@@ -134,7 +132,7 @@ export class Validacao {
       .map((a) => a.id)
       .filter((id) => this.selecionados().has(id));
     if (!ids.length) {
-      this.mostrarAviso({ tipo: 'err', texto: 'Selecione ao menos um apontamento.' });
+      this.aviso.set({ tipo: 'err', texto: 'Selecione ao menos um apontamento.' });
       return;
     }
     this.executar(
@@ -152,7 +150,7 @@ export class Validacao {
     this.formRecusa.reset({ motivo: '' });
     this.recusando.set(a);
     this.aviso.set(null);
-    this.levarAoFormulario('recusa', '#rej-motivo');
+    this.levarAoFormulario('#rej-motivo');
   }
 
   protected recusar(): void {
@@ -175,10 +173,10 @@ export class Validacao {
       justificativa: '',
     });
     this.editando.set(a);
-    this.levarAoFormulario('ajuste', '#ed-data');
+    this.levarAoFormulario('#ed-data');
     this.api.opcoes(a.id).subscribe({
       next: (opcoes) => this.opcoesAjuste.set(opcoes),
-      error: (e: unknown) => this.mostrarAviso({ tipo: 'err', texto: mensagemDeErro(e) }),
+      error: (e: unknown) => this.aviso.set({ tipo: 'err', texto: mensagemDeErro(e) }),
     });
   }
 
@@ -201,24 +199,15 @@ export class Validacao {
     this.editando.set(null);
   }
 
-  /** Rola até o cartão aberto e põe o foco no primeiro campo. */
-  private levarAoFormulario(qual: 'ajuste' | 'recusa', campo: string): void {
+  /** Volta ao topo da tela, onde o cartão abre, e põe o foco no primeiro campo. */
+  private levarAoFormulario(campo: string): void {
     afterNextRender(
       () => {
-        const raiz = this.host.nativeElement;
-        const card = raiz.querySelector<HTMLElement>(`[data-foco="${qual}"]`);
-        card?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-        raiz.querySelector<HTMLElement>(campo)?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.host.nativeElement.querySelector<HTMLElement>(campo)?.focus({ preventScroll: true });
       },
       { injector: this.injector },
     );
-  }
-
-  /** O aviso flutua sobre a tela e some sozinho, para não empurrar o conteúdo. */
-  private mostrarAviso(aviso: Aviso): void {
-    clearTimeout(this.temporizador);
-    this.aviso.set(aviso);
-    this.temporizador = setTimeout(() => this.aviso.set(null), aviso.tipo === 'ok' ? 4000 : 8000);
   }
 
   private executar(acao: Observable<unknown>, sucesso: string): void {
@@ -231,12 +220,12 @@ export class Validacao {
         this.recusando.set(null);
         this.editando.set(null);
         this.selecionados.set(new Set());
-        this.mostrarAviso({ tipo: 'ok', texto: sucesso });
+        this.aviso.set({ tipo: 'ok', texto: sucesso });
         this.carregar();
       },
       error: (e: unknown) => {
         this.ocupado.set(false);
-        this.mostrarAviso({ tipo: 'err', texto: mensagemDeErro(e) });
+        this.aviso.set({ tipo: 'err', texto: mensagemDeErro(e) });
       },
     });
   }

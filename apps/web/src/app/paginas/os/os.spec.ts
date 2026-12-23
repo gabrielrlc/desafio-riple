@@ -405,12 +405,12 @@ describe('Ordens de serviço', () => {
     expect(linha().querySelector('[data-testid="alocados"]')?.textContent?.trim()).toBe(
       'Nenhum profissional',
     );
-    expect(cartao(el, '0001').textContent).toContain(
+    expect(el.querySelector('[data-testid="aviso-os"]')?.textContent).toContain(
       'Ana Lima removido de OS 0001/2026 (Analista pleno).',
     );
   });
 
-  it('P4: o bloqueio da API aparece no cartão da OS', async () => {
+  it('P4: o bloqueio da API aparece no aviso do canto', async () => {
     const { fixture, el } = await abrir();
     await clicar(
       fixture,
@@ -424,7 +424,9 @@ describe('Ordens de serviço', () => {
       { status: 400, statusText: 'Bad Request' },
     );
     await fixture.whenStable();
-    expect(cartao(el, '0001').textContent).toContain('Valide ou recuse antes de desalocar.');
+    expect(el.querySelector('[data-testid="aviso-os"]')?.textContent).toContain(
+      'Valide ou recuse antes de desalocar.',
+    );
     expect(cartao(el, '0003').querySelectorAll('[data-testid="btn-remover"]').length).toBe(0);
   });
 

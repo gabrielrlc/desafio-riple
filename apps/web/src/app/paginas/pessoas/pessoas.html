@@ -157,15 +157,5 @@
       </button>
     </div>
   </form>
-  @if (aviso(); as a) {
-    <div
-      class="msg"
-      [class.ok]="a.tipo === 'ok'"
-      [class.err]="a.tipo === 'err'"
-      role="status"
-      data-testid="aviso-pessoa"
-    >
-      {{ a.texto }}
-    </div>
-  }
+  <app-aviso [aviso]="aviso()" testid="aviso-pessoa" (fechou)="aviso.set(null)" />
 </section>
