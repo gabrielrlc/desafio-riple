@@ -97,15 +97,30 @@ describe('Pessoas', () => {
     const linhas = [...el.querySelectorAll('[data-testid="tabela-pessoas"] tbody tr')].map((tr) =>
       [...tr.querySelectorAll('td')].map((td) => td.textContent?.trim()),
     );
-    expect(linhas).toEqual([
-      [
-        'Carla Mendes',
-        'gestor@exemplo.dev',
-        'Gestor, Administrador',
-        'Gerência de Sistemas',
-        'Ativa',
-      ],
-      ['Paulo Souza', 'ate@exemplo.dev', 'Profissional', 'Fornecedor Exemplo Ltda', 'Inativa'],
+    expect(linhas.map((l) => [l[0], l[1], l[3], l[4]])).toEqual([
+      ['Carla Mendes', 'gestor@exemplo.dev', 'Gerência de Sistemas', 'Ativa'],
+      ['Paulo Souza', 'ate@exemplo.dev', 'Fornecedor Exemplo Ltda', 'Inativa'],
+    ]);
+    // D55: cada perfil numa etiqueta; Profissional sem cor, gestão em azul.
+    const chips = [...el.querySelectorAll('[data-testid="tabela-pessoas"] tbody tr')].map((tr) =>
+      [...tr.querySelectorAll('.chip')].map((c) => `${c.textContent?.trim()}:${c.className}`),
+    );
+    expect(chips).toEqual([
+      ['Gestor:chip banco', 'Administrador:chip banco'],
+      ['Profissional:chip nada'],
+    ]);
+  });
+
+  it('D55: indicadores por perfil', async () => {
+    const { el } = await abrir();
+    const kpis = [...el.querySelectorAll('.kpi')].map((k) =>
+      [...k.children].map((c) => c.textContent?.replace(/\s+/g, ' ').trim()).join(' | '),
+    );
+    expect(kpis).toEqual([
+      'Pessoas | 2 | 1 ativa(s)',
+      'Profissionais | 1 | dos fornecedores',
+      'Gestores | 1 | das unidades',
+      'Administradores | 1 | acesso a todas as telas de gestão',
     ]);
   });
 

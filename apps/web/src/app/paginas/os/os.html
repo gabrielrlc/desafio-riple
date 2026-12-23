@@ -11,6 +11,26 @@
 @if (carregando()) {
   <div class="card muted" data-testid="carregando">Carregando...</div>
 } @else {
+  @let r = resumo();
+  <div class="grid-kpi">
+    <div class="kpi">
+      <span>Ordens de serviço</span><b>{{ r.total }}</b
+      ><small>{{ r.ativas }} ativa(s)</small>
+    </div>
+    <div class="kpi">
+      <span>Horas reservadas</span><b>{{ fmt.formatarMinutos(r.reservado) }}</b
+      ><small>somando todos os perfis</small>
+    </div>
+    <div class="kpi">
+      <span>Consumido</span><b>{{ fmt.formatarMinutos(r.consumido) }}</b
+      ><small>enviado e validado</small>
+    </div>
+    <div class="kpi">
+      <span>Saldo</span><b>{{ fmt.formatarMinutos(r.saldo) }}</b
+      ><small>{{ r.percentualSaldo }}% das horas</small>
+    </div>
+  </div>
+
   <div class="lista-rolagem" tabindex="0" role="region" aria-label="Ordens de serviço">
     @for (o of ordens(); track o.id) {
       <section class="card" data-testid="card-os" [attr.data-os]="o.id">

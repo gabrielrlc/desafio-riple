@@ -23,7 +23,31 @@
 @if (carregando()) {
   <div class="card muted" data-testid="carregando">Carregando...</div>
 } @else if (!erroLista()) {
-  <div class="card">
+  @let r = resumo();
+  <div class="grid-kpi">
+    <div class="kpi">
+      <span>Abertos</span><b>{{ r.abertos }}</b
+      ><small>períodos</small>
+    </div>
+    <div class="kpi">
+      <span>Fechados</span><b>{{ r.fechados }}</b
+      ><small>valores congelados</small>
+    </div>
+    <div class="kpi">
+      <span>Próximo a fechar</span>
+      @if (r.proximo; as p) {
+        <b class="texto">{{ p.nome }}</b><small>termina em {{ fmt.formatarData(p.fim) }}</small>
+      } @else {
+        <b class="texto">—</b><small>nenhum aberto</small>
+      }
+    </div>
+    <div class="kpi">
+      <span>Pendências</span><b>{{ r.pendencias }}</b
+      ><small>apontamento(s) aguardando validação</small>
+    </div>
+  </div>
+
+  <div class="card tabela">
     <div class="rolagem" tabindex="0" role="region" aria-label="Períodos">
       <table class="cards periodos">
         <colgroup>
@@ -49,7 +73,9 @@
         <tbody>
           @for (p of periodos(); track p.id) {
             <tr [attr.data-periodo]="p.id">
-              <td data-label="Período">{{ p.nome }}</td>
+              <td data-label="Período">
+                <span class="nome-linha">{{ p.nome }}</span>
+              </td>
               <td data-label="Vigência">
                 {{ fmt.formatarData(p.inicio) }} a {{ fmt.formatarData(p.fim) }}
               </td>

@@ -11,7 +11,27 @@
 @if (carregando()) {
   <div class="card muted" data-testid="carregando">Carregando...</div>
 } @else if (!erroLista()) {
-  <div class="card">
+  @let c = contagem();
+  <div class="grid-kpi">
+    <div class="kpi">
+      <span>Aguardando validação</span><b>{{ c.enviados }}</b
+      ><small>apontamento(s)</small>
+    </div>
+    <div class="kpi">
+      <span>Validados</span><b>{{ c.validados }}</b
+      ><small>{{ fmt.formatarMinutos(c.faturadas) }} faturadas</small>
+    </div>
+    <div class="kpi">
+      <span>Recusados</span><b>{{ c.recusados }}</b
+      ><small>veja o motivo na lista</small>
+    </div>
+    <div class="kpi">
+      <span>Registrados</span><b>{{ c.total }}</b
+      ><small>no total</small>
+    </div>
+  </div>
+
+  <div class="card tabela">
     <div class="rolagem" tabindex="0" role="region" aria-label="Meus apontamentos">
       <table class="cards" data-testid="tabela-meus">
         <thead>
@@ -20,6 +40,7 @@
             <th>Ordem de serviço</th>
             <th>Horário</th>
             <th class="num">Trabalhadas</th>
+            <th class="col-div">Divisão</th>
             <th class="num">Faturadas</th>
             <th class="col-motivo">Situação</th>
           </tr>
@@ -28,16 +49,21 @@
           @for (a of apontamentos(); track a.id) {
             <tr [attr.data-apontamento]="a.id">
               <td data-label="Data">{{ fmt.formatarData(a.data) }}</td>
-              <td data-label="Ordem de serviço">{{ a.os.numero }}</td>
+              <td data-label="Ordem de serviço">
+                <b>{{ a.os.numero }}</b>
+              </td>
               <td data-label="Horário">{{ a.entrada }} às {{ a.saida }}</td>
               <td data-label="Trabalhadas" class="num">
                 {{ fmt.formatarMinutos(a.minutosTrabalhados) }}
+              </td>
+              <td data-label="Divisão">
+                <app-divisao [banco]="a.minutosBanco" [extra]="a.minutosExtra" />
               </td>
               <td data-label="Faturadas" class="num" data-testid="faturadas">
                 @if (a.minutosFaturaveis === null) {
                   <span class="muted">—</span>
                 } @else {
-                  {{ fmt.formatarMinutos(a.minutosFaturaveis) }}
+                  <b>{{ fmt.formatarMinutos(a.minutosFaturaveis) }}</b>
                 }
               </td>
               <td data-label="Situação">
@@ -58,7 +84,7 @@
             </tr>
           } @empty {
             <tr>
-              <td class="vazio" colspan="6" data-testid="lista-vazia">Nenhum apontamento.</td>
+              <td class="vazio" colspan="7" data-testid="lista-vazia">Nenhum apontamento.</td>
             </tr>
           }
         </tbody>

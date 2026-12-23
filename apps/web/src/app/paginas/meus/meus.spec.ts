@@ -40,6 +40,8 @@ const LISTA: Apontamento[] = [
     entrada: '07:00',
     saida: '20:00',
     minutosTrabalhados: 720,
+    minutosBanco: 120,
+    minutosExtra: 120,
     status: 'VALIDADO',
     minutosFaturaveis: 780,
   }),
@@ -86,13 +88,30 @@ describe('Meus apontamentos', () => {
     return el().querySelector<HTMLElement>(`[data-apontamento="${id}"]`)!;
   }
 
-  function celulas(id: string): string[] {
-    return [...linha(id).querySelectorAll('td')].map(
-      (td) => td.textContent?.replace(/\s+/g, ' ').trim() ?? '',
-    );
+  /** Texto do elemento com os pedaços (etiquetas, rótulos) separados por espaço. */
+  function textoSeparado(no: Element): string {
+    const pedacos: string[] = [];
+    const w = document.createTreeWalker(no, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) pedacos.push(w.currentNode.textContent ?? '');
+    return pedacos.join(' ').replace(/\s+/g, ' ').trim();
   }
 
-  it('lista com data, OS, horário, trabalhadas, faturadas e situação', async () => {
+  function celulas(id: string): string[] {
+    return [...linha(id).querySelectorAll('td')].map(textoSeparado);
+  }
+
+  it('D55: indicadores com a contagem por situação e as horas faturadas', async () => {
+    await abrir();
+    const kpis = [...el().querySelectorAll('.kpi')].map(textoSeparado);
+    expect(kpis).toEqual([
+      'Aguardando validação 1 apontamento(s)',
+      'Validados 1 13h faturadas',
+      'Recusados 1 veja o motivo na lista',
+      'Registrados 3 no total',
+    ]);
+  });
+
+  it('lista com data, OS, horário, trabalhadas, divisão, faturadas e situação', async () => {
     await abrir();
     expect(el().querySelector('h2')?.textContent).toBe('Meus apontamentos');
     expect(el().querySelector('.sub')?.textContent?.trim().replace(/\s+/g, ' ')).toBe(
@@ -104,6 +123,7 @@ describe('Meus apontamentos', () => {
       '08:00 às 17:00',
       '8h',
       '—',
+      '—',
       'Aguardando validação',
     ]);
     expect(celulas('a2')).toEqual([
@@ -111,6 +131,7 @@ describe('Meus apontamentos', () => {
       'OS 0001/2026',
       '07:00 às 20:00',
       '12h',
+      '2h banco 2h extra',
       '13h',
       'Validado',
     ]);
@@ -120,11 +141,20 @@ describe('Meus apontamentos', () => {
       '09:00 às 18:30',
       '8h30',
       '—',
+      '—',
       'Recusado Motivo: Horário não confere com a catraca.',
     ]);
     expect(
       [...linha('a1').querySelectorAll('td')].map((td) => td.getAttribute('data-label')),
-    ).toEqual(['Data', 'Ordem de serviço', 'Horário', 'Trabalhadas', 'Faturadas', 'Situação']);
+    ).toEqual([
+      'Data',
+      'Ordem de serviço',
+      'Horário',
+      'Trabalhadas',
+      'Divisão',
+      'Faturadas',
+      'Situação',
+    ]);
   });
 
   it('badges por situação, "—" em cinza até validar e o motivo só no recusado', async () => {

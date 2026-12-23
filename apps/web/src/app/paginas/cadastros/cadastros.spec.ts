@@ -43,6 +43,20 @@ const CONTRATOS: Contrato[] = [
   },
 ];
 
+const PESSOAS = [
+  { id: 'p1', perfis: ['ATE'], ativo: true },
+  { id: 'p2', perfis: ['ATE'], ativo: true },
+  { id: 'p3', perfis: ['ATE'], ativo: false },
+  { id: 'p4', perfis: ['GESTOR'], ativo: true },
+];
+
+/** Indicadores como "rótulo | valor | contexto". */
+function kpis(el: HTMLElement): string[] {
+  return [...el.querySelectorAll('.kpi')].map((k) =>
+    [...k.children].map((c) => c.textContent?.replace(/\s+/g, ' ').trim()).join(' | '),
+  );
+}
+
 describe('Cadastros (fornecedores e contratos)', () => {
   let http: HttpTestingController;
 
@@ -68,6 +82,8 @@ describe('Cadastros (fornecedores e contratos)', () => {
     fixture.componentRef.setInput('tela', tela);
     await fixture.whenStable();
     responderListas();
+    // D55: o indicador de profissionais da tela Fornecedores conta as pessoas.
+    if (tela === 'fornecedores') http.expectOne('/api/pessoas').flush(PESSOAS);
     await fixture.whenStable();
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
@@ -122,6 +138,28 @@ describe('Cadastros (fornecedores e contratos)', () => {
     expect(linhas[0]!.querySelector('td')!.getAttribute('data-label')).toBe('Razão social');
   });
 
+  it('D55: indicadores da tela Fornecedores', async () => {
+    const { el } = await abrir('fornecedores');
+    expect(kpis(el)).toEqual([
+      'Fornecedores | 2 | cadastrados',
+      'Ativos | 1 | 1 inativo(s)',
+      'Contratos | 1 | com todos os fornecedores',
+      'Profissionais | 2 | ligados a fornecedores',
+    ]);
+  });
+
+  it('D55: indicadores da tela Contratos e o percentual da extra no título', async () => {
+    const { el } = await abrir('contratos');
+    expect(kpis(el)).toEqual([
+      'Contratos | 1 | 2 fornecedor(es)',
+      'Capacidade | 1.800h | horas contratadas',
+      'Reservado em OS | 200h | 1.600h disponíveis',
+      'Valor total | R$ 178.000,00 | soma dos contratos',
+    ]);
+    const chip = el.querySelector('[data-testid="card-contrato"] h3 .chip.extra');
+    expect(chip?.textContent?.trim()).toBe('extra 150%');
+  });
+
   it('P2: a tela Contratos mostra os contratos e o cadastro, sem fornecedores', async () => {
     const { el } = await abrir('contratos');
     expect(el.querySelector('h2')?.textContent?.trim()).toBe('Contratos');
@@ -129,7 +167,9 @@ describe('Cadastros (fornecedores e contratos)', () => {
     expect(el.querySelector('#forn-razao')).toBeNull();
 
     const card = el.querySelector('[data-testid="card-contrato"]')!;
-    expect(card.querySelector('h3')?.textContent?.trim()).toBe('CT-001/2026');
+    expect(card.querySelector('h3')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'CT-001/2026 extra 150%',
+    );
     const meta = card.querySelector('.meta')!.textContent!.replace(/\s+/g, ' ').trim();
     expect(meta).toBe(
       'Fornecedor Exemplo Ltda · vigência de 01/01/2026 a 31/12/2026 · hora extra a 150% · ' +

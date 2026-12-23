@@ -5,7 +5,27 @@
   <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
 }
 
-<section class="card" aria-labelledby="titulo-pessoas">
+@let r = resumo();
+<div class="grid-kpi">
+  <div class="kpi">
+    <span>Pessoas</span><b>{{ r.total }}</b
+    ><small>{{ r.ativas }} ativa(s)</small>
+  </div>
+  <div class="kpi">
+    <span>Profissionais</span><b>{{ r.profissionais }}</b
+    ><small>dos fornecedores</small>
+  </div>
+  <div class="kpi">
+    <span>Gestores</span><b>{{ r.gestores }}</b
+    ><small>das unidades</small>
+  </div>
+  <div class="kpi">
+    <span>Administradores</span><b>{{ r.admins }}</b
+    ><small>acesso a todas as telas de gestão</small>
+  </div>
+</div>
+
+<section class="card tabela" aria-labelledby="titulo-pessoas">
   <h3 id="titulo-pessoas">Pessoas cadastradas</h3>
   <div class="rolagem" tabindex="0" role="region" aria-label="Pessoas cadastradas">
     <table class="cards" data-testid="tabela-pessoas">
@@ -21,9 +41,22 @@
       <tbody>
         @for (p of pessoas(); track p.id) {
           <tr>
-            <td data-label="Nome">{{ p.nome }}</td>
+            <td data-label="Nome">
+              <span class="nome-linha">{{ p.nome }}</span>
+            </td>
             <td data-label="E-mail">{{ p.email }}</td>
-            <td data-label="Perfis">{{ rotulos(p.perfis) }}</td>
+            <td data-label="Perfis">
+              <div>
+                @for (perfil of p.perfis; track perfil) {
+                  <span
+                    class="chip"
+                    [class.nada]="perfil === 'ATE'"
+                    [class.banco]="perfil !== 'ATE'"
+                    >{{ rotulo(perfil) }}</span
+                  >
+                }
+              </div>
+            </td>
             <td data-label="Unidade ou fornecedor">{{ vinculo(p) }}</td>
             <td data-label="Situação">
               <span class="badge" [class.ok]="p.ativo">{{ p.ativo ? 'Ativa' : 'Inativa' }}</span>

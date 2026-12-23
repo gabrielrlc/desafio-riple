@@ -234,6 +234,19 @@ describe('Ordens de serviço', () => {
     await escolher(fixture, '#os-contrato', 'c1');
   }
 
+  it('D55: indicadores de OS, horas reservadas, consumido e saldo', async () => {
+    const { el } = await abrir();
+    const kpis = [...el.querySelectorAll('.kpi')].map((k) =>
+      [...k.children].map((c) => c.textContent?.replace(/\s+/g, ' ').trim()).join(' | '),
+    );
+    expect(kpis).toEqual([
+      'Ordens de serviço | 3 | 1 ativa(s)',
+      'Horas reservadas | 480h | somando todos os perfis',
+      'Consumido | 403h30 | enviado e validado',
+      'Saldo | 76h30 | 16% das horas',
+    ]);
+  });
+
   it('lista as OS com status, meta e o saldo de cada perfil formatado em horas', async () => {
     const { el } = await abrir();
     expect(el.querySelectorAll('[data-testid="card-os"]').length).toBe(3);

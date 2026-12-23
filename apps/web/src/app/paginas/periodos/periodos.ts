@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { Aviso, mensagemDeErro } from '../../core/api/erro';
@@ -21,6 +21,19 @@ export class Periodos {
   protected readonly erroLista = signal<string | null>(null);
   protected readonly aviso = signal<Aviso | null>(null);
   protected readonly ocupado = signal(false);
+
+  protected readonly resumo = computed(() => {
+    const lista = this.periodos();
+    const abertos = lista
+      .filter((p) => p.status === 'ABERTO')
+      .sort((a, b) => a.inicio.localeCompare(b.inicio));
+    return {
+      abertos: abertos.length,
+      fechados: lista.length - abertos.length,
+      proximo: abertos[0] ?? null,
+      pendencias: lista.reduce((t, p) => t + p.pendentes, 0),
+    };
+  });
 
   protected readonly form = new FormGroup({
     nome: new FormControl('', { nonNullable: true }),

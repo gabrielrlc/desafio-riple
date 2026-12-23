@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import {
@@ -26,7 +26,7 @@ function novoItem() {
   imports: [ReactiveFormsModule],
   templateUrl: './cadastros.html',
 })
-export class Cadastros {
+export class Cadastros implements OnInit {
   private readonly api = inject(CadastrosService);
 
   /** P2: a rota escolhe a tela (Fornecedores ou Contratos). */
@@ -67,8 +67,47 @@ export class Cadastros {
     return this.formContrato.controls.itens;
   }
 
+  /** Profissionais ativos ligados a fornecedores (indicador da tela Fornecedores). */
+  protected readonly profissionais = signal<number | null>(null);
+
+  protected readonly resumoFornecedores = computed(() => {
+    const lista = this.fornecedores();
+    const ativos = lista.filter((f) => f.ativo).length;
+    return { total: lista.length, ativos, inativos: lista.length - ativos };
+  });
+
+  protected readonly resumoContratos = computed(() => {
+    const lista = this.contratos();
+    let capacidade = 0;
+    let reservado = 0;
+    let centavos = 0;
+    for (const c of lista) {
+      capacidade += c.capacidadeMinutos;
+      reservado += c.itens.reduce((t, i) => t + i.reservadoMinutos, 0);
+      // Soma em centavos inteiros: dinheiro em ponto flutuante acumula erro.
+      centavos += Math.round(Number(c.valorTotal) * 100);
+    }
+    return {
+      total: lista.length,
+      capacidade,
+      reservado,
+      disponivel: capacidade - reservado,
+      valor: (centavos / 100).toFixed(2),
+    };
+  });
+
   constructor() {
     this.carregar();
+  }
+
+  ngOnInit(): void {
+    if (this.tela() !== 'fornecedores') return;
+    this.api.listarPessoas().subscribe({
+      next: (pessoas) =>
+        this.profissionais.set(pessoas.filter((p) => p.ativo && p.perfis.includes('ATE')).length),
+      // Indicador informativo: sem ele, a tela segue.
+      error: () => this.profissionais.set(null),
+    });
   }
 
   protected contratosDo(f: Fornecedor): number {
