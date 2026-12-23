@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { rotuloPerfil } from '../../core/acesso/menu';
@@ -27,6 +27,17 @@ export class Shell {
     ),
     { initialValue: this.router.url },
   );
+
+  constructor() {
+    // A tela nova abre no topo: a rolagem volta no mesmo instante da troca, antes
+    // de o navegador desenhar a tela nova na posição em que a anterior estava.
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }));
+  }
 
   protected readonly tituloTela = computed(() => {
     const rota = this.url().split(/[/?#]/).filter(Boolean)[0] ?? '';

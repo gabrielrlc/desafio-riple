@@ -110,3 +110,14 @@ td.acoes {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* O cartão aberto é o que se edita: borda da cor da ação. */
+.card.em-edicao {
+  border: 2px solid var(--brand);
+  scroll-margin-top: 16px;
+}
+
+.card.em-recusa {
+  border: 2px solid var(--err);
+  scroll-margin-top: 16px;
+}

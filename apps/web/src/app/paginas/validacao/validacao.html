@@ -1,14 +1,4 @@
-@if (aviso(); as a) {
-  <div
-    class="msg"
-    [class.ok]="a.tipo === 'ok'"
-    [class.err]="a.tipo === 'err'"
-    role="status"
-    data-testid="aviso-validacao"
-  >
-    {{ a.texto }}
-  </div>
-}
+<app-aviso [aviso]="aviso()" testid="aviso-validacao" (fechou)="aviso.set(null)" />
 
 <h2>Validação de horas</h2>
 <p class="sub" data-testid="subtitulo">
@@ -61,7 +51,12 @@
   </div>
 
   @if (editando(); as a) {
-    <section class="card" aria-labelledby="titulo-ajuste" data-testid="card-ajuste">
+    <section
+      class="card em-edicao"
+      aria-labelledby="titulo-ajuste"
+      data-testid="card-ajuste"
+      data-foco="ajuste"
+    >
       <h3 id="titulo-ajuste">
         Editar apontamento de {{ a.pessoa.nome }}
         @if (a.status === 'VALIDADO') {
@@ -148,7 +143,12 @@
   }
 
   @if (recusando(); as a) {
-    <section class="card" aria-labelledby="titulo-recusa" data-testid="card-recusa">
+    <section
+      class="card em-recusa"
+      aria-labelledby="titulo-recusa"
+      data-testid="card-recusa"
+      data-foco="recusa"
+    >
       <h3 id="titulo-recusa">
         Recusar apontamento de {{ a.pessoa.nome }} · {{ fmt.formatarData(a.data) }}
       </h3>
@@ -258,7 +258,6 @@
                   type="button"
                   class="btn small"
                   (click)="validar(a)"
-                  [disabled]="ocupado()"
                   data-testid="btn-validar"
                 >
                   Validar
@@ -297,7 +296,7 @@
           type="button"
           class="btn"
           (click)="validarSelecionados()"
-          [disabled]="ocupado()"
+          [disabled]="ocupado() || qtdSelecionados() === 0"
           data-testid="btn-lote"
         >
           Validar selecionados
@@ -364,7 +363,6 @@
                   type="button"
                   class="btn small sec"
                   (click)="desfazer(a)"
-                  [disabled]="ocupado()"
                   data-testid="btn-desfazer"
                 >
                   Desfazer

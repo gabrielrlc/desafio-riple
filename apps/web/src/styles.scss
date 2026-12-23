@@ -22,6 +22,12 @@
   box-sizing: border-box;
 }
 
+/* A barra de rolagem fica sempre no lugar: trocar entre uma tela curta e uma
+   longa não empurra o conteúdo para o lado. */
+html {
+  overflow-y: scroll;
+}
+
 body {
   margin: 0;
   font-family:
@@ -124,6 +130,14 @@ textarea {
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  /* O botão principal desativado fica cinza, para não parecer clicável. */
+  &:not(.sec):not(.danger):disabled {
+    opacity: 1;
+    background: #d5dbe5;
+    border-color: #d5dbe5;
+    color: #6b7385;
   }
 }
 
@@ -656,5 +670,37 @@ td input[type='checkbox'] {
     .rodape .btn {
       width: 100%;
     }
+  }
+}
+
+/* O aviso flutua no canto da tela: aparecer e sumir não move o título nem as tabelas. */
+.avisos {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+
+  .msg.flutuante {
+    margin: 0;
+    border: 1px solid currentColor;
+    pointer-events: auto;
+  }
+}
+
+/* O "Carregando..." só aparece se a resposta demorar: na troca rápida de tela
+   ele não pisca antes dos dados. */
+[data-testid='carregando'] {
+  animation: aparecer-devagar 0s linear 400ms both;
+}
+
+@keyframes aparecer-devagar {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
   }
 }

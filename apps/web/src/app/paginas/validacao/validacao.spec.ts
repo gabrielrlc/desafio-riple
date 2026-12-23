@@ -169,10 +169,37 @@ describe('Validação de horas', () => {
     expect(texto('[data-testid="aviso-validacao"]')).toBe('Apontamento validado.');
   });
 
-  it('APR-05: Validar selecionados manda só os marcados; sem marcar, avisa', async () => {
+  it('o aviso flutua sobre a tela, sem empurrar o título', async () => {
     await abrir();
-    await clicar(q('[data-testid="btn-lote"]'));
-    expect(texto('[data-testid="aviso-validacao"]')).toBe('Selecione ao menos um apontamento.');
+    await clicar(linha('a1').querySelector<HTMLElement>('[data-testid="btn-validar"]')!);
+    http.expectOne('/api/validacao/validar').flush([]);
+    await recarregar();
+    const aviso = q('[data-testid="aviso-validacao"]');
+    expect(aviso.classList.contains('flutuante')).toBe(true);
+    expect(aviso.parentElement?.querySelector('h2')).toBeNull();
+  });
+
+  it('P5: Editar no validado volta ao topo, com o formulário destacado e o foco na data', async () => {
+    const rolar = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    await abrir();
+    await clicar(q('[data-validado="v1"] [data-testid="btn-editar-validado"]'));
+    http.expectOne('/api/validacao/v1/opcoes').flush([]);
+    await harness.fixture.whenStable();
+    const card = q('[data-testid="card-ajuste"]');
+    expect(card.classList.contains('em-edicao')).toBe(true);
+    expect(document.activeElement?.id).toBe('ed-data');
+    expect(rolar).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    rolar.mockRestore();
+  });
+
+  it('APR-05: Validar selecionados fica desativado até marcar um e manda só os marcados', async () => {
+    await abrir();
+    const lote = () => q<HTMLButtonElement>('[data-testid="btn-lote"]');
+    expect(lote().disabled).toBe(true);
+    await clicar(linha('a1').querySelector<HTMLElement>('[data-testid="sel"]')!);
+    expect(lote().disabled).toBe(false);
+    await clicar(linha('a1').querySelector<HTMLElement>('[data-testid="sel"]')!);
+    expect(lote().disabled).toBe(true);
     for (const id of ['a1', 'a2']) {
       await clicar(linha(id).querySelector<HTMLElement>('[data-testid="sel"]')!);
     }

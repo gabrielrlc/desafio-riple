@@ -1,14 +1,4 @@
-@if (aviso(); as a) {
-  <div
-    class="msg"
-    [class.ok]="a.tipo === 'ok'"
-    [class.err]="a.tipo === 'err'"
-    role="status"
-    data-testid="aviso-apontar"
-  >
-    {{ a.texto }}
-  </div>
-}
+<app-aviso [aviso]="aviso()" testid="aviso-apontar" (fechou)="aviso.set(null)" />
 
 <h2>Registrar horas</h2>
 

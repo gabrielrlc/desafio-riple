@@ -9,6 +9,7 @@ import {
 } from '../../core/api/cadastros.service';
 import { Aviso, mensagemDeErro } from '../../core/api/erro';
 import { formatarCnpj, formatarData, formatarMinutos, formatarReais } from '../../core/formato';
+import { AvisoFlutuante } from '../../core/ui/aviso';
 
 /** Percentual da hora extra quando o contrato não tem um próprio (D19). */
 export const PERCENTUAL_PADRAO = 150;
@@ -23,7 +24,7 @@ function novoItem() {
 
 @Component({
   selector: 'app-cadastros',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AvisoFlutuante],
   templateUrl: './cadastros.html',
 })
 export class Cadastros implements OnInit {

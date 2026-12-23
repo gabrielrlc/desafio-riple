@@ -4,11 +4,12 @@ import { Observable } from 'rxjs';
 import { Aviso, mensagemDeErro } from '../../core/api/erro';
 import { PeriodosService, ResumoPeriodo } from '../../core/api/periodos.service';
 import { formatarData, formatarMinutos } from '../../core/formato';
+import { AvisoFlutuante } from '../../core/ui/aviso';
 
 /** PER-01, PER-05, PER-08, PER-12 e P6: o administrador cria, fecha e reabre. */
 @Component({
   selector: 'app-periodos',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AvisoFlutuante],
   templateUrl: './periodos.html',
   styleUrl: './periodos.scss',
 })

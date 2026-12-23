@@ -1,3 +1,5 @@
+<app-aviso [aviso]="aviso()" testid="aviso-os-form" (fechou)="aviso.set(null)" />
+<app-aviso [aviso]="avisoOs()?.aviso ?? null" testid="aviso-os" (fechou)="avisoOs.set(null)" />
 <h2>Ordens de serviço</h2>
 <p class="sub" data-testid="subtitulo-os">
   {{ ehAdmin() ? 'Ordens de serviço de todas as unidades' : 'Ordens de serviço da sua unidade' }},
@@ -154,20 +156,6 @@
             }
           </div>
         }
-
-        @if (avisoOs(); as ao) {
-          @if (ao.osId === o.id) {
-            <div
-              class="msg aviso-os"
-              [class.ok]="ao.aviso.tipo === 'ok'"
-              [class.err]="ao.aviso.tipo === 'err'"
-              role="status"
-              data-testid="aviso-os"
-            >
-              {{ ao.aviso.texto }}
-            </div>
-          }
-        }
       </section>
     } @empty {
       @if (!erroLista()) {
@@ -177,7 +165,7 @@
   </div>
 }
 
-@if (podeGerenciar()) {
+@if (podeGerenciar() && !carregando()) {
   <section class="card" aria-labelledby="titulo-nova-os">
     <h3 id="titulo-nova-os">Nova ordem de serviço</h3>
     <form [formGroup]="form" (ngSubmit)="salvar()" novalidate data-testid="form-os">
@@ -291,16 +279,5 @@
         </button>
       </div>
     </form>
-    @if (aviso(); as a) {
-      <div
-        class="msg aviso-form"
-        [class.ok]="a.tipo === 'ok'"
-        [class.err]="a.tipo === 'err'"
-        role="status"
-        data-testid="aviso-os-form"
-      >
-        {{ a.texto }}
-      </div>
-    }
   </section>
 }

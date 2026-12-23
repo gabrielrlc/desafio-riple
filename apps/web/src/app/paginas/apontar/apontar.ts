@@ -9,13 +9,14 @@ import {
 import { Aviso, mensagemDeErro } from '../../core/api/erro';
 import { calcularQuadro, hojeEmSaoPaulo } from '../../core/apontamento/calculo';
 import { formatarMinutos } from '../../core/formato';
+import { AvisoFlutuante } from '../../core/ui/aviso';
 
 export const ENTRADA_PADRAO = '08:00';
 export const SAIDA_PADRAO = '17:00';
 
 @Component({
   selector: 'app-apontar',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AvisoFlutuante],
   templateUrl: './apontar.html',
   styleUrl: './apontar.scss',
 })

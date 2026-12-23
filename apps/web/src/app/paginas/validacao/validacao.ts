@@ -1,4 +1,12 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
@@ -13,11 +21,12 @@ import { Periodo, PeriodosService } from '../../core/api/periodos.service';
 import { calcularQuadro, hojeEmSaoPaulo } from '../../core/apontamento/calculo';
 import { formatarData, formatarMinutos } from '../../core/formato';
 import { Divisao } from '../../core/ui/divisao';
+import { AvisoFlutuante } from '../../core/ui/aviso';
 
 /** APR-01 a APR-05 e P5: a gestão valida, ajusta, recusa e desfaz. */
 @Component({
   selector: 'app-validacao',
-  imports: [ReactiveFormsModule, Divisao],
+  imports: [ReactiveFormsModule, Divisao, AvisoFlutuante],
   templateUrl: './validacao.html',
   styleUrl: './validacao.scss',
 })
@@ -40,6 +49,14 @@ export class Validacao {
   protected readonly recusando = signal<ApontamentoParaValidar | null>(null);
   protected readonly editando = signal<ApontamentoParaValidar | null>(null);
   protected readonly opcoesAjuste = signal<OpcaoAjuste[]>([]);
+
+  /** Quantos dos pendentes estão marcados: com zero, Validar selecionados fica cinza. */
+  protected readonly qtdSelecionados = computed(
+    () => this.pendentes().filter((a) => this.selecionados().has(a.id)).length,
+  );
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly ehAdmin = computed(() => this.sessao.perfis().includes('ADMIN'));
 
@@ -133,6 +150,7 @@ export class Validacao {
     this.formRecusa.reset({ motivo: '' });
     this.recusando.set(a);
     this.aviso.set(null);
+    this.levarAoFormulario('#rej-motivo');
   }
 
   protected recusar(): void {
@@ -155,6 +173,7 @@ export class Validacao {
       justificativa: '',
     });
     this.editando.set(a);
+    this.levarAoFormulario('#ed-data');
     this.api.opcoes(a.id).subscribe({
       next: (opcoes) => this.opcoesAjuste.set(opcoes),
       error: (e: unknown) => this.aviso.set({ tipo: 'err', texto: mensagemDeErro(e) }),
@@ -178,6 +197,17 @@ export class Validacao {
   protected cancelar(): void {
     this.recusando.set(null);
     this.editando.set(null);
+  }
+
+  /** Volta ao topo da tela, onde o cartão abre, e põe o foco no primeiro campo. */
+  private levarAoFormulario(campo: string): void {
+    afterNextRender(
+      () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.host.nativeElement.querySelector<HTMLElement>(campo)?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   private executar(acao: Observable<unknown>, sucesso: string): void {
