@@ -22,6 +22,12 @@
   box-sizing: border-box;
 }
 
+/* A barra de rolagem fica sempre no lugar: trocar entre uma tela curta e uma
+   longa não empurra o conteúdo para o lado. */
+html {
+  overflow-y: scroll;
+}
+
 body {
   margin: 0;
   font-family:
@@ -680,5 +686,21 @@ td input[type='checkbox'] {
     margin: 0;
     border: 1px solid currentColor;
     pointer-events: auto;
+  }
+}
+
+/* O "Carregando..." só aparece se a resposta demorar: na troca rápida de tela
+   ele não pisca antes dos dados. */
+[data-testid='carregando'] {
+  animation: aparecer-devagar 0s linear 400ms both;
+}
+
+@keyframes aparecer-devagar {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
   }
 }
