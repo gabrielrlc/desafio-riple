@@ -1,5 +1,18 @@
-<h2>Pessoas</h2>
-<p class="sub">Quem usa o sistema, com os perfis e a unidade ou o fornecedor de cada um.</p>
+<app-aviso [aviso]="aviso()" testid="aviso-pessoa" (fechou)="aviso.set(null)" />
+<div class="cabeca">
+  <div>
+    <h2>Pessoas</h2>
+    <p class="sub">
+      Quem usa o sistema, com os perfis e a unidade ou o fornecedor de cada um. Pessoa não é
+      apagada: inativada, ela não entra mais no sistema e o histórico dela continua.
+    </p>
+  </div>
+  @if (!carregando() && !formAberto()) {
+    <button type="button" class="btn" (click)="abrirNova()" data-testid="btn-nova-pessoa">
+      Nova pessoa
+    </button>
+  }
+</div>
 
 @if (erroLista(); as mensagem) {
   <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
@@ -12,11 +25,15 @@
   <div class="grid-kpi">
     <div class="kpi">
       <span>Pessoas</span><b>{{ r.total }}</b
-      ><small>{{ r.ativas }} ativa(s)</small>
+      ><small data-testid="kpi-pessoas">{{
+        r.inativas ? r.ativas + ' ativas, ' + r.inativas + ' inativa(s)' : 'todas ativas'
+      }}</small>
     </div>
     <div class="kpi">
       <span>Profissionais</span><b>{{ r.profissionais }}</b
-      ><small>dos fornecedores</small>
+      ><small data-testid="kpi-profissionais">{{
+        r.profissionaisInativos ? r.profissionaisInativos + ' inativo(s)' : 'dos fornecedores'
+      }}</small>
     </div>
     <div class="kpi">
       <span>Gestores</span><b>{{ r.gestores }}</b
@@ -27,6 +44,120 @@
       ><small>acesso a todas as telas de gestão</small>
     </div>
   </div>
+
+  @if (formAberto()) {
+    <section class="card em-edicao" aria-labelledby="titulo-nova-pessoa">
+      <h3 id="titulo-nova-pessoa">
+        {{ editando() ? 'Editar ' + editando()!.nome : 'Nova pessoa' }}
+      </h3>
+      @if (editando()) {
+        <p class="meta" data-testid="meta-edicao">
+          O CPF não muda.{{
+            editandoASiMesmo()
+              ? ' Você não altera o seu próprio perfil: peça a outro administrador.'
+              : ''
+          }}
+        </p>
+      }
+      <form [formGroup]="form" (ngSubmit)="salvar()" novalidate data-testid="form-pessoa">
+        <div class="row">
+          <div class="field grow">
+            <label for="pes-nome">Nome</label>
+            <input id="pes-nome" formControlName="nome" required minlength="3" autocomplete="off" />
+          </div>
+          <div class="field grow">
+            <label for="pes-email">E-mail</label>
+            <input
+              id="pes-email"
+              type="email"
+              formControlName="email"
+              required
+              autocomplete="off"
+            />
+          </div>
+        </div>
+        @if (!editando()) {
+          <div class="row">
+            <div class="field">
+              <label for="pes-cpf">CPF</label>
+              <input
+                id="pes-cpf"
+                formControlName="cpf"
+                required
+                inputmode="numeric"
+                placeholder="000.000.000-00"
+                autocomplete="off"
+              />
+            </div>
+            <div class="field">
+              <label for="pes-senha">Senha inicial</label>
+              <div class="com-dica">
+                <input
+                  id="pes-senha"
+                  type="password"
+                  formControlName="senha"
+                  required
+                  minlength="6"
+                  autocomplete="new-password"
+                  aria-describedby="pes-senha-dica"
+                />
+                <span id="pes-senha-dica" class="hint">Pelo menos 6 caracteres.</span>
+              </div>
+            </div>
+          </div>
+        }
+
+        <fieldset class="checks" formGroupName="perfis">
+          <legend>Perfis</legend>
+          @for (p of perfisDisponiveis; track p.valor) {
+            <label>
+              <input type="checkbox" [formControlName]="p.valor" [attr.data-perfil]="p.valor" />
+              {{ p.rotulo }}
+            </label>
+          }
+        </fieldset>
+
+        <div class="row">
+          @if (exigeUnidade()) {
+            <div class="field grow">
+              <label for="pes-unidade">Unidade</label>
+              <select id="pes-unidade" formControlName="unidadeId" required>
+                <option value="">Escolha a unidade</option>
+                @for (u of unidades(); track u.id) {
+                  <option [value]="u.id">{{ u.sigla }} · {{ u.nome }}</option>
+                }
+              </select>
+            </div>
+          }
+          @if (exigeFornecedor()) {
+            <div class="field grow">
+              <label for="pes-fornecedor">Fornecedor</label>
+              <select id="pes-fornecedor" formControlName="fornecedorId" required>
+                <option value="">Escolha o fornecedor</option>
+                @for (f of fornecedoresAtivos(); track f.id) {
+                  <option [value]="f.id">{{ f.razaoSocial }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+
+        <div class="row botoes">
+          <button type="submit" class="btn" [disabled]="enviando()">
+            {{ enviando() ? 'Salvando...' : editando() ? 'Salvar alterações' : 'Cadastrar pessoa' }}
+          </button>
+          <button
+            type="button"
+            class="btn sec"
+            (click)="cancelar()"
+            data-testid="btn-cancelar-pessoa"
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </section>
+  }
 
   <section class="card tabela" aria-labelledby="titulo-pessoas">
     <h3 id="titulo-pessoas">Pessoas cadastradas</h3>
@@ -39,6 +170,7 @@
             <th>Perfis</th>
             <th>Unidade ou fornecedor</th>
             <th class="col-situacao">Situação</th>
+            <th class="col-acoes"><span class="sr-only">Ações</span></th>
           </tr>
         </thead>
         <tbody>
@@ -64,10 +196,44 @@
               <td data-label="Situação">
                 <span class="badge" [class.ok]="p.ativo">{{ p.ativo ? 'Ativa' : 'Inativa' }}</span>
               </td>
+              <td class="acoes" data-label="Ações">
+                <button
+                  type="button"
+                  class="btn small sec"
+                  (click)="editar(p)"
+                  data-testid="btn-editar-pessoa"
+                  [attr.aria-label]="'Editar ' + p.nome"
+                >
+                  Editar
+                </button>
+                @if (!ehVoce(p)) {
+                  @if (p.ativo) {
+                    <button
+                      type="button"
+                      class="btn small danger"
+                      (click)="mudarSituacao(p, false)"
+                      data-testid="btn-inativar-pessoa"
+                      [attr.aria-label]="'Inativar ' + p.nome"
+                    >
+                      Inativar
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn small sec"
+                      (click)="mudarSituacao(p, true)"
+                      data-testid="btn-reativar-pessoa"
+                      [attr.aria-label]="'Reativar ' + p.nome"
+                    >
+                      Reativar
+                    </button>
+                  }
+                }
+              </td>
             </tr>
           } @empty {
             <tr>
-              <td class="vazio" colspan="5">
+              <td class="vazio" colspan="6">
                 {{ carregando() ? 'Carregando...' : 'Nenhuma pessoa cadastrada.' }}
               </td>
             </tr>
@@ -75,91 +241,5 @@
         </tbody>
       </table>
     </div>
-  </section>
-
-  <section class="card" aria-labelledby="titulo-nova-pessoa">
-    <h3 id="titulo-nova-pessoa">Nova pessoa</h3>
-    <form [formGroup]="form" (ngSubmit)="salvar()" novalidate data-testid="form-pessoa">
-      <div class="row">
-        <div class="field grow">
-          <label for="pes-nome">Nome</label>
-          <input id="pes-nome" formControlName="nome" required minlength="3" autocomplete="off" />
-        </div>
-        <div class="field grow">
-          <label for="pes-email">E-mail</label>
-          <input id="pes-email" type="email" formControlName="email" required autocomplete="off" />
-        </div>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label for="pes-cpf">CPF</label>
-          <input
-            id="pes-cpf"
-            formControlName="cpf"
-            required
-            inputmode="numeric"
-            placeholder="000.000.000-00"
-            autocomplete="off"
-          />
-        </div>
-        <div class="field">
-          <label for="pes-senha">Senha inicial</label>
-          <div class="com-dica">
-            <input
-              id="pes-senha"
-              type="password"
-              formControlName="senha"
-              required
-              minlength="6"
-              autocomplete="new-password"
-              aria-describedby="pes-senha-dica"
-            />
-            <span id="pes-senha-dica" class="hint">Pelo menos 6 caracteres.</span>
-          </div>
-        </div>
-      </div>
-
-      <fieldset class="checks" formGroupName="perfis">
-        <legend>Perfis</legend>
-        @for (p of perfisDisponiveis; track p.valor) {
-          <label>
-            <input type="checkbox" [formControlName]="p.valor" [attr.data-perfil]="p.valor" />
-            {{ p.rotulo }}
-          </label>
-        }
-      </fieldset>
-
-      <div class="row">
-        @if (exigeUnidade()) {
-          <div class="field grow">
-            <label for="pes-unidade">Unidade</label>
-            <select id="pes-unidade" formControlName="unidadeId" required>
-              <option value="">Escolha a unidade</option>
-              @for (u of unidades(); track u.id) {
-                <option [value]="u.id">{{ u.sigla }} · {{ u.nome }}</option>
-              }
-            </select>
-          </div>
-        }
-        @if (exigeFornecedor()) {
-          <div class="field grow">
-            <label for="pes-fornecedor">Fornecedor</label>
-            <select id="pes-fornecedor" formControlName="fornecedorId" required>
-              <option value="">Escolha o fornecedor</option>
-              @for (f of fornecedoresAtivos(); track f.id) {
-                <option [value]="f.id">{{ f.razaoSocial }}</option>
-              }
-            </select>
-          </div>
-        }
-      </div>
-
-      <div class="row botoes">
-        <button type="submit" class="btn" [disabled]="enviando()">
-          {{ enviando() ? 'Salvando...' : 'Cadastrar pessoa' }}
-        </button>
-      </div>
-    </form>
-    <app-aviso [aviso]="aviso()" testid="aviso-pessoa" (fechou)="aviso.set(null)" />
   </section>
 }
