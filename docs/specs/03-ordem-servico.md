@@ -43,6 +43,14 @@ Comparado tela a tela em 22/12 (D35 a D37):
 - **P3:** o administrador vê as OS de todas as unidades e faz tudo o que o gestor faz nelas (AC-05 já previa).
 - **P4:** o gestor ou o administrador remove um profissional de um perfil da OS. Bloqueia só se o profissional tiver apontamento aguardando validação naquele perfil; validado ou recusado não impedem e continuam no histórico e no faturamento. A OS encerrada não aceita remoção. Não há confirmação antes de remover, porque dá para alocar de novo na hora. O Riple bloqueia com qualquer apontamento; vale o pedido do cliente.
 
+## Pedidos da sessão de 23/12 (P11 a P13, decisão D62)
+
+Só a tela muda; a API continua a mesma. Protótipo: https://riple-do-zero.vercel.app/prototipo/v7/index.html
+
+- **P11, filtros:** busca por texto (número, descrição, processo SEI, contrato ou fornecedor, sem diferenciar acento nem maiúscula; várias palavras precisam aparecer todas), situação (ativa, suspensa, encerrada) e, só para o administrador, unidade. Os filtros se combinam, "Limpar filtros" volta a mostrar tudo e o resumo diz "N de M ordem(ns) de serviço". Os indicadores do topo continuam somando todas as OS visíveis.
+- **P12, cadastro no topo:** o botão "Nova ordem de serviço" fica ao lado do título. Ele abre o formulário logo abaixo dos indicadores, com a borda azul de edição e o botão Cancelar; com o formulário aberto, o botão do topo some.
+- **P13, ir até a OS nova:** depois de salvar, o formulário fecha, os filtros são limpos, a lista rola até a OS nova e ela fica destacada por 3 segundos. O aviso no canto diz "OS ... aberta. Ela está destacada na lista.".
+
 ## Fica de fora
 
 - OS por pontos de função, mista e provisória (OS-06, OS-10), D8.
@@ -138,3 +146,13 @@ OS na resposta:
 - O gestor da Gerência vê a OS da Gerência; não vê a OS de uma unidade fora da árvore dele.
 - O profissional vê só as OS em que está alocado.
 - O administrador vê as OS de todas as unidades (P3).
+
+### P11: filtros
+- "portal" acha a OS pela descrição; "frota contrato 0007" exige as duas palavras.
+- Situação Suspensa mostra só as suspensas; limpar volta a todas.
+- O gestor não vê o filtro de unidade; o administrador vê.
+- Sem resultado: "Nenhuma ordem de serviço com estes filtros.".
+
+### P12 e P13: nova OS
+- O formulário só aparece ao clicar em "Nova ordem de serviço"; Cancelar fecha.
+- Depois de abrir a OS, a nova fica destacada e os filtros voltam ao padrão.

@@ -704,3 +704,92 @@ td input[type='checkbox'] {
     visibility: visible;
   }
 }
+
+/* P12: título com o botão de cadastro ao lado; no celular, o botão desce. */
+.cabeca {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+
+  > div {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  > .btn {
+    margin-top: 2px;
+    flex: none;
+  }
+}
+
+/* P10 e P11: filtros em linha; no celular, um embaixo do outro. */
+.filtros {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+
+  .field {
+    margin: 0;
+  }
+
+  .busca {
+    flex: 1 1 240px;
+
+    input {
+      width: 100%;
+    }
+  }
+
+  select {
+    max-width: 240px;
+  }
+
+  .resumo {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+    align-self: center;
+  }
+}
+
+/* O cartão aberto é o que se edita: borda azul. */
+.card.em-edicao {
+  border: 2px solid var(--brand);
+  scroll-margin-top: 16px;
+}
+
+/* P13: a OS recém-aberta fica destacada por alguns segundos. */
+.card.destaque {
+  border: 2px solid var(--brand);
+  box-shadow: 0 0 0 4px var(--brand-soft);
+  transition: box-shadow 0.4s;
+}
+
+@media (max-width: 900px) {
+  .cabeca {
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 14px;
+  }
+
+  .filtros {
+    flex-direction: column;
+    align-items: stretch;
+
+    .field input,
+    .field select {
+      width: 100%;
+      max-width: none;
+    }
+
+    .busca {
+      flex: none;
+    }
+
+    .resumo {
+      margin-left: 0;
+    }
+  }
+}

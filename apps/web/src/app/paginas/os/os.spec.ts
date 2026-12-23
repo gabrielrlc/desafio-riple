@@ -208,9 +208,21 @@ describe('Ordens de serviço', () => {
     await fixture.whenStable();
   }
 
+  async function abrirNova(fixture: ComponentFixture<Os>) {
+    await clicar(
+      fixture,
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="btn-nova-os"]')!,
+    );
+  }
+
+  const resumo = (el: HTMLElement) =>
+    el.querySelector('[data-testid="resumo-filtros-os"]')?.textContent?.trim();
+  const numeros = (el: HTMLElement) =>
+    [...el.querySelectorAll('[data-testid="card-os"]')].map((c) => c.getAttribute('data-os'));
+
   async function enviar(fixture: ComponentFixture<Os>) {
     (fixture.nativeElement as HTMLElement)
-      .querySelector('form')!
+      .querySelector('[data-testid="form-os"]')!
       .dispatchEvent(new Event('submit'));
     await fixture.whenStable();
   }
@@ -234,14 +246,85 @@ describe('Ordens de serviço', () => {
     await escolher(fixture, '#os-contrato', 'c1');
   }
 
-  it('enquanto a lista carrega, o formulário de nova OS não aparece sozinho no topo', async () => {
+  it('enquanto a lista carrega, nem o botão nem o formulário de nova OS aparecem', async () => {
     const fixture = TestBed.createComponent(Os);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('#titulo-nova-os')).toBeNull();
+    expect(el.querySelector('[data-testid="btn-nova-os"]')).toBeNull();
     responderListas(ORDENS);
     await fixture.whenStable();
-    expect(el.querySelector('#titulo-nova-os')).not.toBeNull();
+    expect(el.querySelector('[data-testid="btn-nova-os"]')).not.toBeNull();
+    expect(el.querySelector('#titulo-nova-os')).toBeNull();
+  });
+
+  it('P12: Nova ordem de serviço no topo abre o formulário destacado; Cancelar fecha', async () => {
+    const { fixture, el } = await abrir();
+    const botao = el.querySelector('[data-testid="btn-nova-os"]')!;
+    expect(botao.closest('.cabeca')?.querySelector('h2')?.textContent?.trim()).toBe(
+      'Ordens de serviço',
+    );
+    await abrirNova(fixture);
+    const card = el.querySelector('#titulo-nova-os')!.closest('section')!;
+    expect(card.classList).toContain('em-edicao');
+    expect(el.querySelector('[data-testid="btn-nova-os"]')).toBeNull();
+    // O formulário vem antes da lista, logo abaixo dos indicadores.
+    const lista = el.querySelector('[data-testid="card-os"]')!;
+    expect(card.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await clicar(fixture, el.querySelector('[data-testid="btn-cancelar-os"]')!);
+    expect(el.querySelector('#titulo-nova-os')).toBeNull();
+    expect(el.querySelector('[data-testid="btn-nova-os"]')).not.toBeNull();
+  });
+
+  it('P11: busca por texto sem acento, situação e limpar filtros', async () => {
+    const lista = [
+      ...ORDENS,
+      ordem('0004', 'ATIVA', { descricao: 'Evolução do Portal do Servidor' }),
+    ];
+    const { fixture, el } = await abrir(lista);
+    expect(resumo(el)).toBe('4 de 4 ordem(ns) de serviço');
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="limpar-filtros-os"]')!.disabled).toBe(
+      true,
+    );
+    digitar(el, '#fo-texto', 'evolucao portal');
+    await fixture.whenStable();
+    expect(numeros(el)).toEqual(['0004']);
+    expect(resumo(el)).toBe('1 de 4 ordem(ns) de serviço');
+    digitar(el, '#fo-texto', 'portal inexistente');
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="sem-resultado-os"]')?.textContent?.trim()).toBe(
+      'Nenhuma ordem de serviço com estes filtros.',
+    );
+    digitar(el, '#fo-texto', '');
+    await escolher(fixture, '#fo-status', 'SUSPENSA');
+    expect(numeros(el)).toEqual(['0002']);
+    // Os indicadores continuam somando todas as OS visíveis.
+    expect(el.querySelector('.kpi b')?.textContent?.trim()).toBe('4');
+    await clicar(fixture, el.querySelector('[data-testid="limpar-filtros-os"]')!);
+    expect(numeros(el)).toEqual(['0001', '0002', '0003', '0004']);
+    expect(el.querySelector<HTMLSelectElement>('#fo-status')!.value).toBe('');
+  });
+
+  it('P11: busca também pelo contrato e pelo fornecedor', async () => {
+    const { fixture, el } = await abrir();
+    digitar(el, '#fo-texto', 'fornecedor exemplo ct-001');
+    await fixture.whenStable();
+    expect(numeros(el)).toEqual(['0001', '0002', '0003']);
+  });
+
+  it('P11: o gestor não vê o filtro de unidade', async () => {
+    const { el } = await abrir();
+    expect(el.querySelector('#fo-unidade')).toBeNull();
+  });
+
+  it('P11: o administrador filtra por unidade', async () => {
+    entrarComo({
+      ...SESSAO_GESTOR,
+      usuario: { ...SESSAO_GESTOR.usuario, perfis: ['ADMIN'], unidade: null },
+    });
+    const lista = [...ORDENS, ordem('0004', 'ATIVA', { unidade: UNIDADES[1]! })];
+    const { fixture, el } = await abrir(lista);
+    await escolher(fixture, '#fo-unidade', 'un2');
+    expect(numeros(el)).toEqual(['0004']);
   });
 
   it('D55: indicadores de OS, horas reservadas, consumido e saldo', async () => {
@@ -442,6 +525,7 @@ describe('Ordens de serviço', () => {
 
   it('formulário: com um só contrato ativo ele já vem escolhido, com a unidade do gestor e os perfis', async () => {
     const { fixture, el } = await abrir();
+    await abrirNova(fixture);
     const contratos = [...el.querySelectorAll<HTMLOptionElement>('#os-contrato option')];
     expect(contratos.map((o) => o.textContent?.trim())).toEqual([
       'Escolha o contrato',
@@ -462,7 +546,10 @@ describe('Ordens de serviço', () => {
   });
 
   it('envia horas em minutos, só os perfis com horas e os profissionais marcados', async () => {
+    const rolar = vi.fn();
+    Element.prototype.scrollIntoView = rolar;
     const { fixture, el } = await abrir();
+    await abrirNova(fixture);
     await preencherCabecalho(fixture);
     digitar(el, '#os-sei', '  00000.000001/2026-01 ');
     digitar(el, '#os-horas-ic1', '160');
@@ -494,18 +581,24 @@ describe('Ordens de serviço', () => {
     await fixture.whenStable();
 
     const aviso = el.querySelector('[data-testid="aviso-os-form"]')!;
-    expect(aviso.textContent?.trim()).toBe('Ordem de serviço aberta.');
+    expect(aviso.textContent?.trim()).toBe('OS 0004/2026 aberta. Ela está destacada na lista.');
     expect(aviso.classList).toContain('ok');
     expect(el.querySelectorAll('[data-testid="card-os"]').length).toBe(4);
+    // P13: o formulário fecha e a OS nova fica destacada, com a tela rolando até ela.
+    expect(el.querySelector('#titulo-nova-os')).toBeNull();
+    expect(cartao(el, '0004').classList).toContain('destaque');
+    expect(rolar).toHaveBeenCalled();
+    // Abrindo de novo, o formulário vem limpo, com o contrato único escolhido.
+    await abrirNova(fixture);
     expect(el.querySelector<HTMLInputElement>('#os-numero')!.value).toBe('');
     expect(el.querySelector<HTMLSelectElement>('#os-unidade')!.value).toBe('un1');
-    // O contrato único volta a vir escolhido, com as horas zeradas.
     expect(el.querySelector<HTMLSelectElement>('#os-contrato')!.value).toBe('c1');
     expect(el.querySelector<HTMLInputElement>('#os-horas-ic1')!.value).toBe('0');
   });
 
   it('profissional marcado em perfil sem horas dá erro e não chama a API', async () => {
     const { fixture, el } = await abrir();
+    await abrirNova(fixture);
     await preencherCabecalho(fixture);
     digitar(el, '#os-horas-ic1', '10');
     await clicar(fixture, el.querySelector('[data-item-contrato="ic2"] input[data-pessoa="p2"]')!);
@@ -518,6 +611,7 @@ describe('Ordens de serviço', () => {
 
   it('sem horas em nenhum perfil não envia', async () => {
     const { fixture, el } = await abrir();
+    await abrirNova(fixture);
     await preencherCabecalho(fixture);
     await enviar(fixture);
     http.expectNone('/api/os');
@@ -528,6 +622,7 @@ describe('Ordens de serviço', () => {
 
   it('mostra a mensagem de erro da API', async () => {
     const { fixture, el } = await abrir();
+    await abrirNova(fixture);
     await preencherCabecalho(fixture);
     digitar(el, '#os-horas-ic3', '200');
     await enviar(fixture);
