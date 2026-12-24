@@ -88,6 +88,22 @@ describe('Cadastros (fornecedores e contratos)', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
+  function botao(el: HTMLElement, texto: string): HTMLButtonElement | undefined {
+    return [...el.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent?.trim() === texto,
+    );
+  }
+
+  /** D68: o cadastro novo abre pelo botão no topo, como Nova OS e Nova pessoa. */
+  async function abrirCadastro(el: HTMLElement, fixture: ComponentFixture<Cadastros>) {
+    const texto =
+      el.querySelector('h2')?.textContent?.trim() === 'Fornecedores'
+        ? 'Novo fornecedor'
+        : 'Novo contrato';
+    botao(el, texto)!.click();
+    await fixture.whenStable();
+  }
+
   function digitar(el: HTMLElement, seletor: string, valor: string) {
     const campo = el.querySelector<HTMLInputElement | HTMLTextAreaElement>(seletor)!;
     campo.value = valor;
@@ -101,6 +117,7 @@ describe('Cadastros (fornecedores e contratos)', () => {
   }
 
   async function preencherContrato(el: HTMLElement, fixture: ComponentFixture<Cadastros>) {
+    await abrirCadastro(el, fixture);
     digitar(el, '#contr-numero', 'CT-002/2026');
     digitar(el, '#contr-objeto', 'Sustentação');
     escolher(el, '#contr-fornecedor', 'f1');
@@ -125,7 +142,6 @@ describe('Cadastros (fornecedores e contratos)', () => {
     expect(el.querySelector('#contr-numero')).toBeNull();
     expect([...el.querySelectorAll('h3')].map((h) => h.textContent?.trim())).toEqual([
       'Fornecedores cadastrados',
-      'Novo fornecedor',
     ]);
 
     const linhas = [...el.querySelectorAll('[data-testid="tabela-fornecedores"] tbody tr')];
@@ -161,7 +177,7 @@ describe('Cadastros (fornecedores e contratos)', () => {
   });
 
   it('P2: a tela Contratos mostra os contratos e o cadastro, sem fornecedores', async () => {
-    const { el } = await abrir('contratos');
+    const { fixture, el } = await abrir('contratos');
     expect(el.querySelector('h2')?.textContent?.trim()).toBe('Contratos');
     expect(el.querySelector('[data-testid="tabela-fornecedores"]')).toBeNull();
     expect(el.querySelector('#forn-razao')).toBeNull();
@@ -181,6 +197,7 @@ describe('Cadastros (fornecedores e contratos)', () => {
     expect(item).toEqual(['Analista de testes', '1.000h', '200h', '800h', 'R$ 90,00']);
     expect(card.querySelector('table')!.classList).toContain('cards');
 
+    await abrirCadastro(el, fixture);
     const opcoes = [...el.querySelectorAll<HTMLOptionElement>('#contr-fornecedor option')];
     expect(opcoes.map((o) => o.value)).toEqual(['', 'f1']);
   });
@@ -222,6 +239,9 @@ describe('Cadastros (fornecedores e contratos)', () => {
       'Contrato CT-002/2026 cadastrado.',
     );
     expect(el.querySelector('[data-testid="aviso-contrato"]')!.classList).toContain('ok');
+    // D68: salvo o contrato, o formulário fecha e o botão volta ao topo.
+    expect(el.querySelector('[data-testid="form-contrato"]')).toBeNull();
+    await abrirCadastro(el, fixture);
     expect(el.querySelector<HTMLInputElement>('#contr-numero')!.value).toBe('');
     expect(el.querySelectorAll('[data-testid="itens-contrato"] tbody tr')).toHaveLength(1);
   });
@@ -278,6 +298,7 @@ describe('Cadastros (fornecedores e contratos)', () => {
 
   it('adicionar fornecedor envia e mostra o erro 409 da API', async () => {
     const { fixture, el } = await abrir('fornecedores');
+    await abrirCadastro(el, fixture);
     digitar(el, '#forn-razao', 'Nova Empresa Ltda');
     digitar(el, '#forn-cnpj', '11.222.333/0001-81');
     el.querySelector<HTMLFormElement>('[data-testid="form-fornecedor"]')!.dispatchEvent(
@@ -300,6 +321,7 @@ describe('Cadastros (fornecedores e contratos)', () => {
 
   it('remover perfil tira a linha, mas mantém pelo menos uma', async () => {
     const { fixture, el } = await abrir();
+    await abrirCadastro(el, fixture);
     const linhas = () => el.querySelectorAll('[data-testid="itens-contrato"] tbody tr');
     const remover = () => [
       ...el.querySelectorAll<HTMLButtonElement>('[data-testid="itens-contrato"] button'),
@@ -315,5 +337,61 @@ describe('Cadastros (fornecedores e contratos)', () => {
     remover()[1]!.click();
     await fixture.whenStable();
     expect(linhas()).toHaveLength(1);
+  });
+  for (const caso of [
+    {
+      tela: 'fornecedores',
+      botao: 'Novo fornecedor',
+      form: 'form-fornecedor',
+      campo: 'forn-razao',
+    },
+    { tela: 'contratos', botao: 'Novo contrato', form: 'form-contrato', campo: 'contr-numero' },
+  ] as const) {
+    it(`D68: na tela ${caso.tela}, "${caso.botao}" fica no topo e abre o formulário acima da lista`, async () => {
+      const { fixture, el } = await abrir(caso.tela);
+      const rolar = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+      expect(el.querySelector(`[data-testid="${caso.form}"]`)).toBeNull();
+      const b = el.querySelector<HTMLButtonElement>('.cabeca button');
+      expect(b?.textContent?.trim()).toBe(caso.botao);
+
+      b!.click();
+      await fixture.whenStable();
+      const form = el.querySelector(`[data-testid="${caso.form}"]`)!;
+      expect(form.closest('.card')!.classList).toContain('em-edicao');
+      expect(el.querySelector('.cabeca button')).toBeNull();
+      // O formulário vem antes da lista.
+      const lista = el.querySelector(
+        '[data-testid="tabela-fornecedores"], [data-testid="card-contrato"]',
+      )!;
+      expect(form.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(document.activeElement?.id).toBe(caso.campo);
+      expect(rolar).toHaveBeenCalled();
+
+      botao(el, 'Cancelar')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector(`[data-testid="${caso.form}"]`)).toBeNull();
+      expect(el.querySelector('.cabeca button')?.textContent?.trim()).toBe(caso.botao);
+      rolar.mockRestore();
+    });
+  }
+
+  it('D68: salvo o fornecedor, o formulário fecha e o aviso aparece', async () => {
+    const { fixture, el } = await abrir('fornecedores');
+    await abrirCadastro(el, fixture);
+    digitar(el, '#forn-razao', 'Nova Empresa Ltda');
+    digitar(el, '#forn-cnpj', '11.222.333/0001-81');
+    el.querySelector<HTMLFormElement>('[data-testid="form-fornecedor"]')!.dispatchEvent(
+      new Event('submit'),
+    );
+    http
+      .expectOne((r) => r.method === 'POST' && r.url === '/api/fornecedores')
+      .flush({ id: 'f3', razaoSocial: 'Nova Empresa Ltda', cnpj: '11222333000181', ativo: true });
+    await fixture.whenStable();
+    responderListas();
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="form-fornecedor"]')).toBeNull();
+    expect(el.querySelector('[data-testid="aviso-fornecedor"]')?.textContent?.trim()).toBe(
+      'Fornecedor Nova Empresa Ltda cadastrado.',
+    );
   });
 });
