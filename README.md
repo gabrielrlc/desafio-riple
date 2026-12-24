@@ -4,7 +4,9 @@ Reconstrução do Riple do zero: plataforma de apontamento de horas de terceiriz
 
 O Riple original é a referência de **produto** (o usuário consegue fazer o mesmo trabalho). Nenhum código dele é copiado ou adaptado aqui.
 
-**Site do projeto e protótipos:** https://riple-do-zero.vercel.app (o protótipo mais recente é a v6)
+**Sistema publicado:** https://desafio-riple.onrender.com (dados fictícios; contas na seção [Usuários de exemplo](#usuários-de-exemplo))
+
+**Site do projeto e protótipos:** https://riple-do-zero.vercel.app (o protótipo mais recente é a v7, que é a especificação das telas)
 
 ## O que o sistema faz
 
@@ -13,14 +15,14 @@ O fluxo completo, de ponta a ponta, em sete módulos:
 | Módulo | Quem usa | O que faz |
 |---|---|---|
 | Acesso | Todos | Login com e-mail e senha (simulado, sem Keycloak) e menu por perfil |
-| Cadastros | Administrador | Fornecedores, contratos (com percentual de hora extra) e pessoas |
-| Ordens de serviço | Gestor e administrador | Abrir OS por horas, reservar horas por perfil, alocar e remover profissionais |
+| Cadastros | Administrador | Fornecedores, contratos (com percentual de hora extra) e pessoas, com editar e inativar pessoa |
+| Ordens de serviço | Gestor e administrador | Abrir OS por horas, reservar horas por perfil, alocar e remover profissionais, filtrar a lista |
 | Apontamento | Profissional | Registrar horas com divisão automática em regular, banco e extra; consultar os próprios apontamentos |
-| Validação | Gestor e administrador | Validar (um a um ou em lote), editar com justificativa, recusar com motivo e desfazer |
+| Validação | Gestor e administrador | Abas Aguardando, Validados e Recusados com filtros; validar (um a um ou em lote), editar com justificativa, recusar com motivo, desfazer a validação e a recusa |
 | Períodos | Administrador | Criar, fechar e reabrir o ciclo de faturamento; o fechamento congela horas e valores |
 | Faturamento | Gestor e administrador | Prévia do período aberto e relatório congelado do período fechado, por pessoa e perfil |
 
-Inclui os pedidos da sessão com o cliente de 22/12 (P1 a P6), o visual da v6 em todas as telas, layout de celular e tablet e listas com rolagem. O que ficou fora (OS por pontos de função, cotas de esforço, documentos e SEI, notificações) está em [docs/PRIORIDADES.md](docs/PRIORIDADES.md) e no documento de acompanhamento.
+Inclui os pedidos das sessões com o cliente de 22/12 (P1 a P6) e de 23/12 (P7 a P13, editar e inativar pessoas e a publicação), o visual novo em todas as telas, layout de celular e tablet, listas com rolagem e a correção das falhas achadas em testes fora do caminho feliz (issues #26 a #32). O que ficou fora (OS por pontos de função, cotas de esforço, documentos e SEI, notificações) está em [docs/PRIORIDADES.md](docs/PRIORIDADES.md) e no documento de acompanhamento.
 
 ## Stack
 
@@ -103,7 +105,9 @@ npm run dev
 - Front: http://localhost:4200
 - API: http://localhost:3000/api/health
 
-Entre com um dos usuários de exemplo, todos com a senha `riple123`:
+### Usuários de exemplo
+
+Entre com um dos usuários de exemplo, todos com a senha `riple123` (localmente e no sistema publicado):
 
 | Usuário | Perfil |
 |---|---|
@@ -148,8 +152,10 @@ O sistema publicado roda em um serviço só no Render, descrito em [render.yaml]
 
 - **Um endereço para tudo:** quando existe o build da tela (`apps/web/dist/web/browser`, ou a pasta em `WEB_DIST`), a API entrega os arquivos do Angular e devolve o `index.html` para qualquer GET fora de `/api`. Em desenvolvimento esse build não existe e nada muda: a tela continua no `ng serve` com o proxy.
 - **Porta:** a API escuta em `PORT`, que o Render informa. Localmente vale `API_PORT`, e na falta dos dois, a porta 3000.
-- **Banco:** `DATABASE_URL` aponta para o Neon e é definida só no painel do Render. As migrações rodam na partida do serviço (`prisma migrate deploy`), porque o plano gratuito não tem etapa de pré-publicação. O seed foi carregado uma vez, só com dados fictícios.
+- **Banco:** `DATABASE_URL` aponta para o Neon, na mesma região do serviço (EUA, Virgínia), para cada consulta não atravessar o continente (D69). Ela é definida só no painel do Render. As migrações rodam na partida do serviço (`prisma migrate deploy`), porque o plano gratuito não tem etapa de pré-publicação. O seed foi carregado uma vez, só com dados fictícios.
 - **Chave da sessão:** o Render gera uma `JWT_SECRET` própria. A chave de exemplo do `.env.example` nunca vai para lá.
+- **Publicação automática:** cada merge na `main` dispara um build novo no Render, que só troca a versão no ar depois que `/api/health` responde.
+- **Voltar aos dados de exemplo:** o Neon guarda uma cópia do banco logo depois do seed (branch `seed-limpo`); restaurar o banco publicado a partir dela desfaz o que foi alterado nos testes. Na máquina local, `npx prisma migrate reset` em `apps/api` faz o mesmo.
 - **Plano gratuito:** o serviço dorme depois de um tempo sem acesso e leva cerca de um minuto para acordar no primeiro acesso.
 
 ## Como o trabalho é organizado
@@ -158,8 +164,18 @@ O sistema publicado roda em um serviço só no Render, descrito em [render.yaml]
 - **TDD nas regras de domínio**: o teste vem antes e leva o código da regra no nome.
 - **CI** no GitHub Actions a cada envio: lint, testes, teste com banco real e build da API e do front.
 - **Board**: [Desafio Riple](https://github.com/users/gabrielrlc/projects/3), uma issue por módulo; o commit com `Closes #N` fecha a issue e move o card.
-- **Regras, decisões e progresso** ficam no documento de acompanhamento do projeto.
+- **Regras, decisões e progresso** ficam no documento de acompanhamento do projeto, exportado para o repositório na entrega (veja abaixo).
+
+## Documentos de entrega
+
+| Documento | O que tem |
+|---|---|
+| [docs/PRIORIDADES.md](docs/PRIORIDADES.md) | O que entrou, o que ficou de fora e por quê, o fluxo da demo e cada mudança de escopo |
+| [docs/REGRAS_NEGOCIO.md](docs/REGRAS_NEGOCIO.md) | As 82 regras levantadas, com a fonte e o estado de cada uma |
+| [docs/USO_DO_AGENTE.md](docs/USO_DO_AGENTE.md) | O que foi pedido ao agente, o que funcionou e o que precisou de ajuste |
+| [docs/MODELO_DADOS.md](docs/MODELO_DADOS.md) | O modelo de dados e as simplificações |
+| [docs/specs/](docs/specs/README.md) | A spec de cada módulo |
 
 ## Simplificações
 
-Tudo o que no Riple depende de sistema externo e aqui é simulado fica registrado no documento de acompanhamento (abas Decisões e Prioridades e escopo) e no resumo de [docs/MODELO_DADOS.md](docs/MODELO_DADOS.md#simplificações-fora-do-escopo-d8). Na entrega, o registro vai para [docs/PRIORIDADES.md](docs/PRIORIDADES.md).
+Tudo o que no Riple depende de sistema externo e aqui é simulado fica registrado no documento de acompanhamento (abas Decisões e Prioridades e escopo) e no resumo de [docs/MODELO_DADOS.md](docs/MODELO_DADOS.md#simplificações-fora-do-escopo-d8). Os cortes e o motivo de cada um estão em [docs/PRIORIDADES.md](docs/PRIORIDADES.md).
