@@ -183,7 +183,7 @@
         </thead>
         <tbody>
           @for (p of pessoas(); track p.id) {
-            <tr>
+            <tr [attr.data-pessoa]="p.id" [class.destaque]="pessoaNova.id() === p.id">
               <td data-label="Nome">
                 <span class="nome-linha">{{ p.nome }}</span>
               </td>

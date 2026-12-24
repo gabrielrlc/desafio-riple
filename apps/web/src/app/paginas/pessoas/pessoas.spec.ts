@@ -363,4 +363,23 @@ describe('Pessoas', () => {
     responderListas();
     await fixture.whenStable();
   });
+  it('D70: cadastrada a pessoa, a linha dela fica destacada e a tela rola até ela', async () => {
+    const rolar = vi.fn();
+    Element.prototype.scrollIntoView = rolar;
+    const { fixture, el } = await abrirComForm();
+    preencherBasico(el);
+    await marcar(fixture, 'GESTOR');
+    escolher(el, '#pes-unidade', 'un1');
+    await enviar(fixture);
+    const nova = { ...PESSOAS[0], id: 'p3', nome: 'Ana Lima' };
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/pessoas').flush(nova);
+    await fixture.whenStable();
+    http.expectOne('/api/pessoas').flush([...PESSOAS, nova]);
+    http.expectOne('/api/unidades').flush(UNIDADES);
+    http.expectOne('/api/fornecedores').flush(FORNECEDORES);
+    await fixture.whenStable();
+    expect(el.querySelector('[data-pessoa="p3"]')!.classList).toContain('destaque');
+    expect(el.querySelectorAll('tr.destaque')).toHaveLength(1);
+    expect(rolar).toHaveBeenCalled();
+  });
 });

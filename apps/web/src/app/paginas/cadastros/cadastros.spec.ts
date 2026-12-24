@@ -394,4 +394,48 @@ describe('Cadastros (fornecedores e contratos)', () => {
       'Fornecedor Nova Empresa Ltda cadastrado.',
     );
   });
+  /** D70: o cadastro novo fica destacado na lista, com a tela rolando até ele (como a OS, P13). */
+  it('D70: salvo o fornecedor, a linha dele fica destacada e a tela rola até ela', async () => {
+    const rolar = vi.fn();
+    Element.prototype.scrollIntoView = rolar;
+    const { fixture, el } = await abrir('fornecedores');
+    await abrirCadastro(el, fixture);
+    digitar(el, '#forn-razao', 'Nova Empresa Ltda');
+    digitar(el, '#forn-cnpj', '11.222.333/0001-81');
+    el.querySelector<HTMLFormElement>('[data-testid="form-fornecedor"]')!.dispatchEvent(
+      new Event('submit'),
+    );
+    const novo = {
+      id: 'f3',
+      razaoSocial: 'Nova Empresa Ltda',
+      cnpj: '11222333000181',
+      ativo: true,
+    };
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/fornecedores').flush(novo);
+    await fixture.whenStable();
+    responderListas([...FORNECEDORES, novo]);
+    await fixture.whenStable();
+    const linha = el.querySelector('[data-fornecedor="f3"]')!;
+    expect(linha.classList).toContain('destaque');
+    expect(el.querySelectorAll('tr.destaque')).toHaveLength(1);
+    expect(rolar).toHaveBeenCalled();
+  });
+
+  it('D70: salvo o contrato, o cartão dele fica destacado e a tela rola até ele', async () => {
+    const rolar = vi.fn();
+    Element.prototype.scrollIntoView = rolar;
+    const { fixture, el } = await abrir();
+    await preencherContrato(el, fixture);
+    el.querySelector<HTMLFormElement>('[data-testid="form-contrato"]')!.dispatchEvent(
+      new Event('submit'),
+    );
+    const novo = { ...CONTRATOS[0], id: 'c2', numero: 'CT-002/2026' };
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/contratos').flush(novo);
+    await fixture.whenStable();
+    responderListas(FORNECEDORES, [...CONTRATOS, novo]);
+    await fixture.whenStable();
+    expect(el.querySelector('[data-contrato="c2"]')!.classList).toContain('destaque');
+    expect(el.querySelectorAll('[data-testid="card-contrato"].destaque')).toHaveLength(1);
+    expect(rolar).toHaveBeenCalled();
+  });
 });

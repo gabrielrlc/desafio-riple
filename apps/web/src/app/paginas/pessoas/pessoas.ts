@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, Injector, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
@@ -14,6 +14,7 @@ import {
 } from '../../core/api/cadastros.service';
 import { Aviso, mensagemDeErro } from '../../core/api/erro';
 import { AvisoFlutuante } from '../../core/ui/aviso';
+import { Destaque } from '../../core/ui/destaque';
 
 export const PERFIS: readonly Perfil[] = ['ADMIN', 'GESTOR', 'ATE'];
 
@@ -26,6 +27,12 @@ export const PERFIS: readonly Perfil[] = ['ADMIN', 'GESTOR', 'ATE'];
 export class Pessoas {
   private readonly api = inject(CadastrosService);
   private readonly sessao = inject(SessaoService);
+  /** D70: a pessoa recém-cadastrada fica destacada na lista, com a tela rolando até ela. */
+  protected readonly pessoaNova = new Destaque(
+    inject<ElementRef<HTMLElement>>(ElementRef),
+    inject(Injector),
+    'data-pessoa',
+  );
 
   protected readonly perfisDisponiveis = PERFIS.map((p) => ({ valor: p, rotulo: rotuloPerfil(p) }));
 
@@ -218,7 +225,7 @@ export class Pessoas {
           tipo: 'ok',
           texto: editada ? `Dados de ${p.nome} salvos.` : `Pessoa ${p.nome} cadastrada.`,
         });
-        this.carregar();
+        this.carregar(editada ? undefined : () => this.pessoaNova.marcar(p.id));
       },
       error: (e: unknown) => {
         this.enviando.set(false);
@@ -239,7 +246,7 @@ export class Pessoas {
     return null;
   }
 
-  private carregar(): void {
+  private carregar(depois?: () => void): void {
     forkJoin({
       pessoas: this.api.listarPessoas(),
       unidades: this.api.listarUnidades(),
@@ -251,6 +258,7 @@ export class Pessoas {
         this.fornecedores.set(fornecedores);
         this.erroLista.set(null);
         this.carregando.set(false);
+        depois?.();
       },
       error: (e: unknown) => {
         this.erroLista.set(mensagemDeErro(e));

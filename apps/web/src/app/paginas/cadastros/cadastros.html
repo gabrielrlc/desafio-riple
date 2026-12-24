@@ -104,7 +104,7 @@
           </thead>
           <tbody>
             @for (f of fornecedores(); track f.id) {
-              <tr>
+              <tr [attr.data-fornecedor]="f.id" [class.destaque]="fornecedorNovo.id() === f.id">
                 <td data-label="Razão social">
                   <span class="nome-linha">{{ f.razaoSocial }}</span>
                 </td>
@@ -289,7 +289,12 @@
 
     <div class="lista-rolagem" tabindex="0" role="region" aria-label="Contratos cadastrados">
       @for (c of contratos(); track c.id) {
-        <section class="card" data-testid="card-contrato">
+        <section
+          class="card"
+          data-testid="card-contrato"
+          [attr.data-contrato]="c.id"
+          [class.destaque]="contratoNovo.id() === c.id"
+        >
           <h3>
             {{ c.numero }}
             <span class="chip extra">extra {{ c.percentualEfetivo }}%</span>

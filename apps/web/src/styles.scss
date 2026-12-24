@@ -767,6 +767,16 @@ td input[type='checkbox'] {
   transition: box-shadow 0.4s;
 }
 
+/* D70: linha recém-cadastrada (Fornecedores, Pessoas), como o cartão da OS nova. */
+tr.destaque > td {
+  background: var(--brand-soft);
+  transition: background 0.4s;
+}
+tr.destaque {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
 @media (max-width: 900px) {
   .cabeca {
     flex-direction: column;

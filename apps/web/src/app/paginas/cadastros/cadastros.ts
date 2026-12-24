@@ -20,6 +20,7 @@ import {
 import { Aviso, mensagemDeErro } from '../../core/api/erro';
 import { formatarCnpj, formatarData, formatarMinutos, formatarReais } from '../../core/formato';
 import { AvisoFlutuante } from '../../core/ui/aviso';
+import { Destaque } from '../../core/ui/destaque';
 
 /** Percentual da hora extra quando o contrato não tem um próprio (D19). */
 export const PERCENTUAL_PADRAO = 150;
@@ -59,6 +60,9 @@ export class Cadastros implements OnInit {
   protected readonly enviandoContrato = signal(false);
   /** D68: o cadastro novo abre pelo botão do topo, acima da lista. */
   protected readonly novoAberto = signal(false);
+  /** D70: o cadastro novo fica destacado na lista, com a tela rolando até ele. */
+  protected readonly fornecedorNovo = new Destaque(this.host, this.injector, 'data-fornecedor');
+  protected readonly contratoNovo = new Destaque(this.host, this.injector, 'data-contrato');
 
   protected readonly formFornecedor = new FormGroup({
     razaoSocial: new FormControl('', {
@@ -180,7 +184,7 @@ export class Cadastros implements OnInit {
         this.formFornecedor.reset();
         this.novoAberto.set(false);
         this.avisoFornecedor.set({ tipo: 'ok', texto: `Fornecedor ${f.razaoSocial} cadastrado.` });
-        this.carregar();
+        this.carregar(() => this.fornecedorNovo.marcar(f.id));
       },
       error: (e: unknown) => {
         this.enviandoFornecedor.set(false);
@@ -224,7 +228,7 @@ export class Cadastros implements OnInit {
         this.limparContrato();
         this.novoAberto.set(false);
         this.avisoContrato.set({ tipo: 'ok', texto: `Contrato ${c.numero} cadastrado.` });
-        this.carregar();
+        this.carregar(() => this.contratoNovo.marcar(c.id));
       },
       error: (e: unknown) => {
         this.enviandoContrato.set(false);
@@ -239,7 +243,7 @@ export class Cadastros implements OnInit {
     this.formContrato.reset();
   }
 
-  private carregar(): void {
+  private carregar(depois?: () => void): void {
     forkJoin({
       fornecedores: this.api.listarFornecedores(),
       contratos: this.api.listarContratos(),
@@ -249,6 +253,7 @@ export class Cadastros implements OnInit {
         this.contratos.set(contratos);
         this.erroLista.set(null);
         this.carregando.set(false);
+        depois?.();
       },
       error: (e: unknown) => {
         this.erroLista.set(mensagemDeErro(e));
