@@ -1,10 +1,25 @@
-@if (tela() === 'fornecedores') {
-  <h2>Fornecedores</h2>
-  <p class="sub">Empresas contratadas para fornecer profissionais.</p>
-} @else {
-  <h2>Contratos</h2>
-  <p class="sub">Contratos com os fornecedores e os perfis profissionais de cada um.</p>
-}
+<app-aviso
+  [aviso]="avisoFornecedor()"
+  testid="aviso-fornecedor"
+  (fechou)="avisoFornecedor.set(null)"
+/>
+<app-aviso [aviso]="avisoContrato()" testid="aviso-contrato" (fechou)="avisoContrato.set(null)" />
+<div class="cabeca">
+  <div>
+    @if (tela() === 'fornecedores') {
+      <h2>Fornecedores</h2>
+      <p class="sub">Empresas contratadas para fornecer profissionais.</p>
+    } @else {
+      <h2>Contratos</h2>
+      <p class="sub">Contratos com os fornecedores e os perfis profissionais de cada um.</p>
+    }
+  </div>
+  @if (!carregando() && !novoAberto()) {
+    <button type="button" class="btn" (click)="abrirNovo()" data-testid="btn-novo-cadastro">
+      {{ tela() === 'fornecedores' ? 'Novo fornecedor' : 'Novo contrato' }}
+    </button>
+  }
+</div>
 
 @if (erroLista(); as mensagem) {
   <div class="msg err" role="alert" data-testid="erro-lista">{{ mensagem }}</div>
@@ -33,6 +48,47 @@
         ><small>ligados a fornecedores</small>
       </div>
     </div>
+
+    @if (novoAberto()) {
+      <section class="card em-edicao" aria-labelledby="titulo-novo-fornecedor">
+        <h3 id="titulo-novo-fornecedor">Novo fornecedor</h3>
+        <form
+          [formGroup]="formFornecedor"
+          (ngSubmit)="salvarFornecedor()"
+          novalidate
+          data-testid="form-fornecedor"
+        >
+          <div class="row">
+            <div class="field grow">
+              <label for="forn-razao">Razão social</label>
+              <input
+                id="forn-razao"
+                formControlName="razaoSocial"
+                required
+                minlength="3"
+                maxlength="200"
+              />
+            </div>
+            <div class="field">
+              <label for="forn-cnpj">CNPJ</label>
+              <input
+                id="forn-cnpj"
+                formControlName="cnpj"
+                required
+                inputmode="numeric"
+                placeholder="00.000.000/0000-00"
+              />
+            </div>
+          </div>
+          <div class="row botoes">
+            <button type="submit" class="btn" [disabled]="enviandoFornecedor()">
+              {{ enviandoFornecedor() ? 'Salvando...' : 'Cadastrar fornecedor' }}
+            </button>
+            <button type="button" class="btn sec" (click)="fecharNovo()">Cancelar</button>
+          </div>
+        </form>
+      </section>
+    }
 
     <section class="card tabela" aria-labelledby="titulo-fornecedores">
       <h3 id="titulo-fornecedores">Fornecedores cadastrados</h3>
@@ -71,48 +127,6 @@
         </table>
       </div>
     </section>
-
-    <section class="card" aria-labelledby="titulo-novo-fornecedor">
-      <h3 id="titulo-novo-fornecedor">Novo fornecedor</h3>
-      <form
-        class="row form-linha"
-        [formGroup]="formFornecedor"
-        (ngSubmit)="salvarFornecedor()"
-        novalidate
-        data-testid="form-fornecedor"
-      >
-        <div class="field grow">
-          <label for="forn-razao">Razão social</label>
-          <input
-            id="forn-razao"
-            formControlName="razaoSocial"
-            required
-            minlength="3"
-            maxlength="200"
-          />
-        </div>
-        <div class="field">
-          <label for="forn-cnpj">CNPJ</label>
-          <input
-            id="forn-cnpj"
-            formControlName="cnpj"
-            required
-            inputmode="numeric"
-            placeholder="00.000.000/0000-00"
-          />
-        </div>
-        <div class="field">
-          <button type="submit" class="btn" [disabled]="enviandoFornecedor()">
-            {{ enviandoFornecedor() ? 'Salvando...' : 'Adicionar fornecedor' }}
-          </button>
-        </div>
-      </form>
-      <app-aviso
-        [aviso]="avisoFornecedor()"
-        testid="aviso-fornecedor"
-        (fechou)="avisoFornecedor.set(null)"
-      />
-    </section>
   } @else {
     @let rc = resumoContratos();
     <div class="grid-kpi">
@@ -133,6 +147,145 @@
         ><small>soma dos contratos</small>
       </div>
     </div>
+
+    @if (novoAberto()) {
+      <section class="card em-edicao" aria-labelledby="titulo-novo-contrato">
+        <h3 id="titulo-novo-contrato">Novo contrato</h3>
+        <form
+          [formGroup]="formContrato"
+          (ngSubmit)="salvarContrato()"
+          novalidate
+          data-testid="form-contrato"
+        >
+          <div class="row">
+            <div class="field">
+              <label for="contr-numero">Número</label>
+              <input
+                id="contr-numero"
+                formControlName="numero"
+                required
+                maxlength="50"
+                placeholder="CT-002/2026"
+              />
+            </div>
+            <div class="field grow">
+              <label for="contr-fornecedor">Fornecedor</label>
+              <select id="contr-fornecedor" formControlName="fornecedorId" required>
+                <option value="">Escolha o fornecedor</option>
+                @for (f of fornecedoresAtivos(); track f.id) {
+                  <option [value]="f.id">{{ f.razaoSocial }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="contr-objeto">Objeto</label>
+            <textarea
+              id="contr-objeto"
+              formControlName="objeto"
+              required
+              maxlength="1000"
+              rows="2"
+            ></textarea>
+            <span class="hint contador" data-testid="contador-objeto"
+              >{{ formContrato.controls.objeto.value.length }}/1.000</span
+            >
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="contr-inicio">Início da vigência</label>
+              <input id="contr-inicio" type="date" formControlName="inicio" required />
+            </div>
+            <div class="field">
+              <label for="contr-fim">Fim da vigência</label>
+              <input id="contr-fim" type="date" formControlName="fim" required />
+            </div>
+            <div class="field">
+              <label for="contr-perc">Hora extra (%)</label>
+              <div class="com-dica">
+                <input
+                  id="contr-perc"
+                  class="curto"
+                  type="number"
+                  formControlName="percentualHoraExtra"
+                  min="100"
+                  step="1"
+                  [placeholder]="percentualPadrao"
+                  aria-describedby="contr-perc-dica"
+                />
+                <span id="contr-perc-dica" class="hint">Vazio vale {{ percentualPadrao }}%.</span>
+              </div>
+            </div>
+          </div>
+
+          <table class="cards itens" formArrayName="itens" data-testid="itens-contrato">
+            <thead>
+              <tr>
+                <th>Perfil profissional</th>
+                <th>Horas contratadas</th>
+                <th>Valor da hora (R$)</th>
+                <th class="col-acao"><span class="sr-only">Ações</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of itens.controls; track item; let i = $index) {
+                <tr [formGroupName]="i">
+                  <td data-label="Perfil profissional">
+                    <input
+                      formControlName="descricao"
+                      required
+                      maxlength="200"
+                      [attr.aria-label]="'Perfil profissional ' + (i + 1)"
+                      placeholder="Analista de testes"
+                    />
+                  </td>
+                  <td data-label="Horas contratadas">
+                    <input
+                      type="number"
+                      formControlName="horas"
+                      min="1"
+                      step="1"
+                      required
+                      [attr.aria-label]="'Horas contratadas ' + (i + 1)"
+                    />
+                  </td>
+                  <td data-label="Valor da hora (R$)">
+                    <input
+                      type="number"
+                      formControlName="valorHora"
+                      min="0.01"
+                      step="0.01"
+                      required
+                      [attr.aria-label]="'Valor da hora ' + (i + 1)"
+                    />
+                  </td>
+                  <td class="acoes" data-label="">
+                    <button
+                      type="button"
+                      class="btn danger small"
+                      [disabled]="itens.length === 1"
+                      (click)="removerItem(i)"
+                    >
+                      Remover
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          <div class="row botoes">
+            <button type="button" class="btn sec" (click)="adicionarItem()">
+              Adicionar perfil
+            </button>
+            <button type="submit" class="btn" [disabled]="enviandoContrato()">
+              {{ enviandoContrato() ? 'Salvando...' : 'Salvar contrato' }}
+            </button>
+            <button type="button" class="btn sec" (click)="fecharNovo()">Cancelar</button>
+          </div>
+        </form>
+      </section>
+    }
 
     <div class="lista-rolagem" tabindex="0" role="region" aria-label="Contratos cadastrados">
       @for (c of contratos(); track c.id) {
@@ -186,144 +339,5 @@
         </section>
       }
     </div>
-
-    <section class="card" aria-labelledby="titulo-novo-contrato">
-      <h3 id="titulo-novo-contrato">Novo contrato</h3>
-      <form
-        [formGroup]="formContrato"
-        (ngSubmit)="salvarContrato()"
-        novalidate
-        data-testid="form-contrato"
-      >
-        <div class="row">
-          <div class="field">
-            <label for="contr-numero">Número</label>
-            <input
-              id="contr-numero"
-              formControlName="numero"
-              required
-              maxlength="50"
-              placeholder="CT-002/2026"
-            />
-          </div>
-          <div class="field grow">
-            <label for="contr-fornecedor">Fornecedor</label>
-            <select id="contr-fornecedor" formControlName="fornecedorId" required>
-              <option value="">Escolha o fornecedor</option>
-              @for (f of fornecedoresAtivos(); track f.id) {
-                <option [value]="f.id">{{ f.razaoSocial }}</option>
-              }
-            </select>
-          </div>
-        </div>
-        <div class="field">
-          <label for="contr-objeto">Objeto</label>
-          <textarea
-            id="contr-objeto"
-            formControlName="objeto"
-            required
-            maxlength="1000"
-            rows="2"
-          ></textarea>
-          <span class="hint contador" data-testid="contador-objeto"
-            >{{ formContrato.controls.objeto.value.length }}/1.000</span
-          >
-        </div>
-        <div class="row">
-          <div class="field">
-            <label for="contr-inicio">Início da vigência</label>
-            <input id="contr-inicio" type="date" formControlName="inicio" required />
-          </div>
-          <div class="field">
-            <label for="contr-fim">Fim da vigência</label>
-            <input id="contr-fim" type="date" formControlName="fim" required />
-          </div>
-          <div class="field">
-            <label for="contr-perc">Hora extra (%)</label>
-            <div class="com-dica">
-              <input
-                id="contr-perc"
-                class="curto"
-                type="number"
-                formControlName="percentualHoraExtra"
-                min="100"
-                step="1"
-                [placeholder]="percentualPadrao"
-                aria-describedby="contr-perc-dica"
-              />
-              <span id="contr-perc-dica" class="hint">Vazio vale {{ percentualPadrao }}%.</span>
-            </div>
-          </div>
-        </div>
-
-        <table class="cards itens" formArrayName="itens" data-testid="itens-contrato">
-          <thead>
-            <tr>
-              <th>Perfil profissional</th>
-              <th>Horas contratadas</th>
-              <th>Valor da hora (R$)</th>
-              <th class="col-acao"><span class="sr-only">Ações</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of itens.controls; track item; let i = $index) {
-              <tr [formGroupName]="i">
-                <td data-label="Perfil profissional">
-                  <input
-                    formControlName="descricao"
-                    required
-                    maxlength="200"
-                    [attr.aria-label]="'Perfil profissional ' + (i + 1)"
-                    placeholder="Analista de testes"
-                  />
-                </td>
-                <td data-label="Horas contratadas">
-                  <input
-                    type="number"
-                    formControlName="horas"
-                    min="1"
-                    step="1"
-                    required
-                    [attr.aria-label]="'Horas contratadas ' + (i + 1)"
-                  />
-                </td>
-                <td data-label="Valor da hora (R$)">
-                  <input
-                    type="number"
-                    formControlName="valorHora"
-                    min="0.01"
-                    step="0.01"
-                    required
-                    [attr.aria-label]="'Valor da hora ' + (i + 1)"
-                  />
-                </td>
-                <td class="acoes" data-label="">
-                  <button
-                    type="button"
-                    class="btn danger small"
-                    [disabled]="itens.length === 1"
-                    (click)="removerItem(i)"
-                  >
-                    Remover
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-
-        <div class="row botoes">
-          <button type="button" class="btn sec" (click)="adicionarItem()">Adicionar perfil</button>
-          <button type="submit" class="btn" [disabled]="enviandoContrato()">
-            {{ enviandoContrato() ? 'Salvando...' : 'Salvar contrato' }}
-          </button>
-        </div>
-      </form>
-      <app-aviso
-        [aviso]="avisoContrato()"
-        testid="aviso-contrato"
-        (fechou)="avisoContrato.set(null)"
-      />
-    </section>
   }
 }

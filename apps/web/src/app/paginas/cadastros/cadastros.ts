@@ -1,4 +1,14 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import {
@@ -29,6 +39,8 @@ function novoItem() {
 })
 export class Cadastros implements OnInit {
   private readonly api = inject(CadastrosService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   /** P2: a rota escolhe a tela (Fornecedores ou Contratos). */
   readonly tela = input<'fornecedores' | 'contratos'>('fornecedores');
@@ -45,6 +57,8 @@ export class Cadastros implements OnInit {
   protected readonly avisoContrato = signal<Aviso | null>(null);
   protected readonly enviandoFornecedor = signal(false);
   protected readonly enviandoContrato = signal(false);
+  /** D68: o cadastro novo abre pelo botão do topo, acima da lista. */
+  protected readonly novoAberto = signal(false);
 
   protected readonly formFornecedor = new FormGroup({
     razaoSocial: new FormControl('', {
@@ -119,6 +133,26 @@ export class Cadastros implements OnInit {
     return this.fornecedores().filter((f) => f.ativo);
   }
 
+  protected abrirNovo(): void {
+    this.avisoFornecedor.set(null);
+    this.avisoContrato.set(null);
+    this.novoAberto.set(true);
+    const campo = this.tela() === 'fornecedores' ? '#forn-razao' : '#contr-numero';
+    afterNextRender(
+      () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.host.nativeElement.querySelector<HTMLElement>(campo)?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected fecharNovo(): void {
+    this.novoAberto.set(false);
+    this.formFornecedor.reset();
+    this.limparContrato();
+  }
+
   protected adicionarItem(): void {
     this.itens.push(novoItem());
   }
@@ -144,6 +178,7 @@ export class Cadastros implements OnInit {
       next: (f) => {
         this.enviandoFornecedor.set(false);
         this.formFornecedor.reset();
+        this.novoAberto.set(false);
         this.avisoFornecedor.set({ tipo: 'ok', texto: `Fornecedor ${f.razaoSocial} cadastrado.` });
         this.carregar();
       },
@@ -187,6 +222,7 @@ export class Cadastros implements OnInit {
       next: (c) => {
         this.enviandoContrato.set(false);
         this.limparContrato();
+        this.novoAberto.set(false);
         this.avisoContrato.set({ tipo: 'ok', texto: `Contrato ${c.numero} cadastrado.` });
         this.carregar();
       },
